@@ -1,135 +1,141 @@
 # MonOrb
 
-**Le cadran vivant de ton téléphone, accroché à sa caméra.**
+**The living dial of your phone, hanging on its camera.**
 
-[English version](README.en.md)
+[Version française](README.fr.md)
 
-MonOrb affiche une capsule permanente autour de la caméra frontale — le
-**Monocle** — et un panneau dépliant — le **Board** — par-dessus les
-autres applications. Pas de copie de Dynamic Island, pas d'accès aux
-notifications : seulement les informations que tu choisis, toujours à
-portée d'œil et de pouce.
+MonOrb shows a permanent capsule around the front camera — the
+**Monocle** — and a fold-out panel — the **Board** — over other
+apps. No Dynamic Island copy, no notification access: only the
+information you choose, always within sight and thumb reach.
 
-> État : bêta avancée (1.9.x), testée au quotidien sur un Samsung
-> Galaxy S25. Publication GitHub en préparation ; aucune version
-> publique n'est encore signée avec une clé de release.
+> Status: 1.0.0 public release, tested daily on a Samsung
+> Galaxy S25. Download the APK from the Releases page.
 
-## Le Monocle
+<p align="center">
+  <img src="docs/screenshots/home.jpg" width="220" alt="MonOrb settings home">
+  <img src="docs/screenshots/monocle.jpg" width="220" alt="Monocle around the front camera">
+  <img src="docs/screenshots/board-heritage.jpg" width="220" alt="Board, Heritage presentation">
+  <img src="docs/screenshots/board-orbital.jpg" width="220" alt="Board, Orbital presentation">
+  <img src="docs/screenshots/permissions.jpg" width="220" alt="Permissions, each one independent">
+</p>
 
-La capsule entoure la caméra frontale et peut afficher, à gauche et à
-droite, au choix :
+The interface is available in French and English
+(**Settings > Behaviour > Language**: System, Français or
+English; System follows the phone language).
 
-- l'heure et la date ;
-- la météo (ville choisie à la main, aucune localisation) ;
-- l'anneau de batterie autour de la caméra, avec dégradé selon le
-  niveau et pulsations en charge ;
-- les arcs Wi-Fi et réseau mobile, en double orbite segmentée ;
-- le mode sonnerie et Ne pas déranger.
+## The Monocle
 
-Un tap ouvre le Board, un glisser règle la luminosité. Une onde de
-propagation traverse périodiquement la capsule (fréquence réglable),
-les animations tournent à 30, 45 ou 60 fps, et un anti-marquage OLED
-toujours actif décale imperceptiblement l'ensemble pour protéger
-l'écran.
+The capsule surrounds the front camera and can show, on the left
+and right, your choice of:
 
-## Le Board
+- time and date;
+- weather (city chosen by hand, no location);
+- the battery ring around the camera, with a level gradient and
+  charging pulses;
+- Wi-Fi and mobile network arcs, as a segmented double orbit;
+- ringer mode and Do Not Disturb.
 
-Deux présentations, au choix :
+One tap opens the Board, a drag adjusts brightness. A propagation
+wave periodically crosses the capsule (adjustable frequency),
+animations run at 30, 45 or 60 fps, and an always-on OLED
+anti-burn-in shift imperceptibly moves everything to protect the
+screen.
 
-- **Heritage** : trois lignes de tuiles (grandes, fines, pastilles),
-  capacités 3-2-5, éléments déplaçables d'une ligne à l'autre.
-- **Orbital** : une orbe centrale, des satellites et des filins-infos,
-  neuf lieux numérotés, arc de luminosité intégré.
+## The Board
 
-Éléments disponibles : heure, batterie (avec infos de charge), son,
-date, météo, prochain rendez-vous, favoris (tes applications), torche,
-Ne pas déranger. L'orbe MonOrb flotte au-dessus du Board, deux points
-lumineux parcourent son orbite en sens opposés et partent en onde
-vers les arcs à l'équateur. Une tuile Quick Settings optionnelle peut,
-au choix, afficher/masquer le Monocle, ouvrir/fermer le Board ou
-afficher les applis favorites. Le Board se ferme dès qu'un élément ouvre une
-application ou au geste système (retour, accueil, récents) ; les
-interrupteurs sur place le gardent ouvert.
+Two presentations, your choice:
 
-## Pourquoi un service d'accessibilité ?
+- **Heritage**: three rows of tiles (large, slim, dots),
+  capacities 3-2-5, items movable between rows.
+- **Orbital**: a central orb, satellites and info threads, nine
+  numbered spots, built-in brightness arc.
 
-C'est le seul moyen, sans superposition système, d'afficher le Monocle
-cliquable dans la barre de statut et le Board par-dessus les autres
-applications, et de détecter les changements de fenêtre (placement,
-plein écran, fermeture du Board).
+Available items: time, battery (with charging info), sound, date,
+weather, next event, favourites (your apps), flashlight, Do Not
+Disturb. The MonOrb orb floats above the Board; two luminous dots
+travel its orbit in opposite directions and ripple out to the arcs
+at the equator. An optional Quick Settings tile can show/hide the
+Monocle, open/close the Board or show favourite apps. The Board
+closes as soon as an item opens an app or on the system gesture
+(back, home, recents); in-place switches keep it open.
 
-Ce que le service **ne fait pas** :
+## Why an accessibility service?
 
-- il ne lit pas le contenu de l'écran
-  (`canRetrieveWindowContent=false`) ;
-- il ne lit pas les notifications — MonOrb n'a aucun accès aux
-  notifications, c'est un choix de conception ;
-- il ne lit pas les saisies et n'agit jamais à ta place.
+It is the only way, without a system overlay, to show the tappable
+Monocle in the status bar and the Board over other apps, and to
+detect window changes (placement, full screen, Board closing).
 
-Détail complet : [PRIVACY.md](PRIVACY.md).
+What the service **does not do**:
 
-## Autorisations
+- it does not read screen content
+  (`canRetrieveWindowContent=false`);
+- it does not read notifications — MonOrb has no notification
+  access, by design;
+- it does not read input and never acts on your behalf.
 
-Chaque autorisation est indépendante et visible dans
-**Réglages > Autorisations**, avec son état et un bouton
-Autoriser / Révoquer. Refuser l'une ne bloque que la fonction
-concernée :
+Full detail: [PRIVACY.md](PRIVACY.md) (in French).
 
-| Autorisation | Sert à | Sans elle |
+## Permissions
+
+Each permission is independent and visible in
+**Settings > Permissions**, with its state and an Allow / Revoke
+button. Refusing one only blocks the related feature:
+
+| Permission | Used for | Without it |
 |---|---|---|
-| Service d'accessibilité | Afficher Monocle et Board | MonOrb ne peut rien afficher |
-| Téléphone | Niveau de signal mobile (arc réseau) | Arc réseau à zéro |
-| Calendrier | Prochain rendez-vous (lecture seule) | Pas de rendez-vous affiché |
-| Ne pas déranger | Mode muet depuis le Board | L'action ouvre les réglages système |
-| Luminosité (écriture réglages) | Glisser pour régler la luminosité | Le glisser ne change rien |
-| Accès réseau, état Wi-Fi/réseau | Météo et arcs | Autorisations normales Android, accordées à l'installation |
+| Accessibility service | Showing Monocle and Board | MonOrb cannot display anything |
+| Phone | Mobile signal level (network arc) | Network arc at zero |
+| Calendar | Next event (read-only) | No event shown |
+| Do Not Disturb | Silent mode from the Board | The action opens system settings |
+| Brightness (write settings) | Drag to adjust brightness | Dragging changes nothing |
+| Network access, Wi-Fi/network state | Weather and arcs | Normal Android permissions, granted at install |
 
 ## Installation (sideload)
 
-1. Télécharge l'APK depuis les Releases GitHub (quand la première
-   version publique sera publiée) et installe-le. Android peut
-   afficher une alerte Play Protect pour une application hors Play
-   Store : c'est attendu pour un sideload.
-2. Ouvre MonOrb, puis **Autorisations > Service d'accessibilité** et
-   active MonOrb.
-3. Si le service est grisé (« réglages restreints ») : infos de
-   l'application MonOrb > menu ⋮ > « Autoriser les réglages
-   restreints », puis reviens activer le service. Le guide est aussi
-   dans l'application, page Autorisations.
-4. Autorise, si tu le souhaites, téléphone et calendrier.
+1. Download the APK from the GitHub Releases (once the first
+   public version is published) and install it. Android may show
+   a Play Protect warning for an app outside the Play Store: that
+   is expected for a sideload.
+2. Open MonOrb, then **Permissions > Accessibility service** and
+   enable MonOrb.
+3. If the service is greyed out (“restricted settings”): MonOrb
+   app info > ⋮ menu > “Allow restricted settings”, then come
+   back and enable the service. The guide is also in the app, on
+   the Permissions page.
+4. Allow phone and calendar if you wish.
 
-Android 8.0 (API 26) minimum. Pensé pour les écrans à caméra
-frontale centrée ; la géométrie est calibrable dans les réglages.
+Android 8.0 (API 26) minimum. Designed for centred front-camera
+screens; geometry is calibratable in the settings.
 
-## Réglages
+## Settings
 
-Monocle (éléments, forme, animations, calibrage), Board (éléments,
-forme, orbe, favoris, calendriers), Apparence (accent et couleurs),
-Météo, Comportement (dont la langue : Système, Français ou English), Autorisations. Export et import des réglages en
-fichier JSON depuis la page Autorisations — sans diagnostic, sans
-rendez-vous, sans météo ni ville.
+Monocle (items, shape, animations, calibration), Board (items,
+shape, orb, favourites, calendars), Appearance (accent and
+colours), Weather, Behaviour (including language), Permissions.
+Settings export and import as a JSON file from the Permissions
+page — no diagnostics, no events, no weather, no city.
 
-## Construire
+## Building
 
-Java natif, sans AndroidX, sans Gradle : les scripts pilotent
-directement `aapt2`, `javac`, `d8`, `zipalign` et `apksigner` d'un SDK
-Android local (JDK 17, build-tools 35, plateforme android-35 ;
-chemins en tête de `build.sh`, à adapter).
+Native Java, no AndroidX, no Gradle: the scripts drive `aapt2`,
+`javac`, `d8`, `zipalign` and `apksigner` from a local Android SDK
+directly (JDK 17, build-tools 35, android-35 platform; paths at
+the top of `build.sh`, to adapt).
 
 ```sh
-bash build.sh          # bêta debug, signature de développement
-bash build-release.sh  # release R8, signature via variables
-                       # d'environnement (voir RELEASE.md)
+bash build.sh          # debug beta, development signature
+bash build-release.sh  # R8 release, signature via environment
+                       # variables (see RELEASE.md)
 ```
 
-La clé de signature de release n'est jamais dans le dépôt ; les APK,
-keystores et sorties de build sont exclus par `.gitignore`.
+The release signing key is never in the repository; APKs,
+keystores and build outputs are excluded by `.gitignore`.
 
 ## Licence
 
-Pas encore tranchée. Pistes documentées dans
-[RELEASE.md](RELEASE.md) : MIT ou Apache-2.0 pour une ouverture
-simple, GPL-3.0 si le copyleft est voulu (l'écosystème des
-« islands » open source est majoritairement en GPL). Tant qu'aucun
-fichier `LICENSE` n'est présent, le code reste « tous droits
-réservés » par défaut.
+Not decided yet. Options documented in
+[RELEASE.md](RELEASE.md): MIT or Apache-2.0 for simple openness,
+GPL-3.0 if copyleft is wanted (the open-source “islands”
+ecosystem is mostly GPL). Until a `LICENSE` file is present, the
+code remains “all rights reserved” by default.
