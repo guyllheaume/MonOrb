@@ -125,6 +125,17 @@ bash build-release.sh  # release R8, signature via variables
 La clé de signature de release n'est jamais dans le dépôt ; les APK,
 keystores et sorties de build sont exclus par `.gitignore`.
 
+
+## Un mot de l'auteur
+
+Je ne suis pas développeur, je n'ai aucune compétence technique.
+Vraiment aucune. L'appli a été codée entièrement par l'IA, qui a
+exécuté ma vision.
+
+Ce n'est probablement pas parfait, mais MonOrb répond à son
+objectif : donner des infos de manière visuelle et attrayante, en
+étant stable, peu gourmande et respectueuse.
+
 ## Licence
 
 Pas encore tranchée. Pistes documentées dans

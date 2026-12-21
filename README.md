@@ -132,6 +132,16 @@ bash build-release.sh  # R8 release, signature via environment
 The release signing key is never in the repository; APKs,
 keystores and build outputs are excluded by `.gitignore`.
 
+
+## A word from the author
+
+I am not a developer. I have no technical skills. Really, none.
+This app was coded entirely by AI, executing my vision.
+
+It is probably not perfect, but MonOrb does what it set out to do:
+give information in a visual, attractive way, while staying stable,
+light on resources and respectful of your privacy.
+
 ## Licence
 
 Not decided yet. Options documented in
