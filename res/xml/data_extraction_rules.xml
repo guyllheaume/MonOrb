@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Extraction de données bornée (API 31+, android:dataExtractionRules) :
+  mêmes exclusions que backup_rules.xml, pour la sauvegarde cloud comme
+  pour le transfert d'appareil à appareil.
+
+  Le fichier sharedpref unique "settings.xml" contient diagnostic
+  (windowsDump, windowDiag, brightnessDiag, eventDiag), prochain
+  rendez-vous (eventTitle, eventBegin, eventAllDay) et localisation
+  météo (weatherCity, weatherLat, weatherLon) en plus des réglages.
+  Android ne sait pas exclure des clés individuelles : le fichier entier
+  est exclu, donc les réglages ne sont pas restaurés tant que les prefs
+  ne sont pas scindées (voir RELEASE.md).
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="settings.xml" />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="root" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="settings.xml" />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="root" path="." />
+    </device-transfer>
+</data-extraction-rules>

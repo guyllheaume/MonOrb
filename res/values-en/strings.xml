@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">Shows the Monocle (battery ring and shortcuts around the front camera) and the Board (information panel opened by touch) over other apps. The service only detects window changes to place the Monocle and hide it in full screen. It reads neither screen content, nor notifications, nor input, and never acts on your behalf in other apps.</string>
+</resources>

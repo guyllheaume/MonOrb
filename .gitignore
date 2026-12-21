@@ -1,0 +1,47 @@
+# MonOrb — ne jamais committer clés, binaires ni sorties de build.
+
+# Clés de signature (debug comme release) et secrets locaux
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+debug.keystore
+keystore.properties
+signing.properties
+.env
+.env.*
+local.properties
+
+# Binaires et artefacts de signature
+*.apk
+*.aab
+*.idsig
+*.apks
+
+# Sorties de build (build.sh debug, build-release.sh release, R8 mapping…)
+build/
+build-release/
+dist/
+out/
+mapping.txt
+seeds.txt
+usage.txt
+
+# Archives locales de sources / sauvegardes manuelles
+*.tgz
+*.tar.gz
+*.bak
+*~
+
+# Audits internes (retirer cette ligne si leur publication est voulue)
+AUDIT-*.md
+CONSO-*.md
+
+# IDE / OS
+.idea/
+*.iml
+.gradle/
+.DS_Store
+Thumbs.db
+*.log

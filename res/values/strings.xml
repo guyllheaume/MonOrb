@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">Affiche le Monocle (anneau batterie et raccourcis autour de la caméra frontale) et le Board (panneau d’informations ouvert au toucher) par-dessus les autres applications. Le service détecte seulement les changements de fenêtre pour placer le Monocle et le masquer en plein écran. Il ne lit ni le contenu de l’écran, ni les notifications, ni les saisies, et n’effectue aucune action à votre place dans les autres applications.</string>
+</resources>

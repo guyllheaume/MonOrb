@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MonOrb monochrome thématisée (Android 13+), même silhouette B. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#000000" android:strokeWidth="5"
+        android:fillColor="#00000000" android:strokeLineCap="round"
+        android:pathData="M54,32 A22,22 0 1,1 34.9,43"/>
+    <path android:fillColor="#000000"
+        android:pathData="M54,44.8 a9.2,9.2 0 1,0 0.1,0 z"/>
+    <path android:strokeColor="#000000" android:strokeWidth="3.4"
+        android:fillColor="#00000000" android:strokeLineCap="round"
+        android:pathData="M31.8,72.6 A29,29 0 0,1 31.8,35.4"/>
+    <path android:strokeColor="#000000" android:strokeWidth="3.4"
+        android:fillColor="#00000000" android:strokeLineCap="round"
+        android:pathData="M76.2,35.4 A29,29 0 0,1 76.2,72.6"/>
+</vector>

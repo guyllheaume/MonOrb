@@ -1,0 +1,371 @@
+package com.vincent.cameraring;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+/**
+ * Langue de l’interface (1.9.10) : table interne FR/EN, sans
+ * bibliothèque. Le français reste la langue source dans le
+ * code ; t() traduit à l’affichage quand l’anglais est actif.
+ * Réglage "language" : 0 système (défaut), 1 français,
+ * 2 English. init() est appelé au démarrage de chaque
+ * composant (activité, service d’accessibilité, tuile) et
+ * à chaque changement du réglage.
+ */
+final class L {
+    private L() {}
+
+    private static volatile boolean english;
+
+    static void init(Context ctx) {
+        if (ctx == null) return;
+        SharedPreferences prefs = Prefs.get(ctx);
+        int choice = Prefs.intValue(prefs, "language", 0);
+        if (choice == 2) english = true;
+        else if (choice == 1) english = false;
+        else {
+            String lang = ctx.getResources().getConfiguration()
+                    .getLocales().get(0).getLanguage();
+            english = !"fr".equals(lang);
+        }
+    }
+
+    static boolean en() { return english; }
+
+    static java.util.Locale locale() {
+        return english ? java.util.Locale.ENGLISH
+                : java.util.Locale.FRANCE;
+    }
+
+    /** Traduit un libellé source français ; inconnu = inchangé
+     *  (noms d’applis, villes, rendez-vous, valeurs). */
+    static String t(String fr) {
+        if (!english || fr == null || fr.isEmpty()) return fr;
+        String en = MAP.get(fr);
+        return en != null ? en : fr;
+    }
+
+    private static final java.util.Map<String, String> MAP =
+            new java.util.HashMap<>();
+    static {
+        MAP.put(" (Open-Meteo, aucune localisation)", " (Open-Meteo, no location)");
+        MAP.put(" / 9 lieux · 1 orbe · 2 haut · 4 bas · 2 filins", " / 9 spots · 1 orb · 2 top · 4 bottom · 2 threads");
+        MAP.put(" entrées ignorées (inconnues ou invalides)", " entries ignored (unknown or invalid)");
+        MAP.put(" j", " d");
+        MAP.put(" maximum) : déplace ou masque un élément d’abord", " maximum): move or hide an item first");
+        MAP.put(" maximum) : rien n’a bougé", " maximum): nothing moved");
+        MAP.put(" niveau écrit=", " level written=");
+        MAP.put(" pleine (", " full (");
+        MAP.put(" px\nréseau mobile lu : niveau ", " px\nmobile network read: level ");
+        MAP.put(" relu=", " read back=");
+        MAP.put(" réglages valides", " valid settings");
+        MAP.put(" · ligne pleine à corriger", " · full row to fix");
+        MAP.put(" · masqué", " · hidden");
+        MAP.put(".\n\nTes réglages MonOrb actuels seront remplacés. Le diagnostic, les rendez-vous et la météo ne sont pas touchés.", ".\n\nYour current MonOrb settings will be replaced. Diagnostics, events and weather are untouched.");
+        MAP.put("/4\nWi-Fi lu : niveau ", "/4\nWi-Fi read: level ");
+        MAP.put("/4\nluminosité : ", "/4\nbrightness: ");
+        MAP.put("/5) — glisse ⠿ pour ordonner", "/5) — drag ⠿ to reorder");
+        MAP.put("1 · Ce qui s’affiche", "1 · What is shown");
+        MAP.put("100 % = près du Monocle, 0 % = en bas de l’écran.", "100% = near the Monocle, 0% = at the bottom of the screen.");
+        MAP.put("12,4 W · 31 °C · plein dans\n     *  42 min", "12.4 W · 31 °C · full in 42 min");
+        MAP.put("2 · À quoi ça ressemble", "2 · How it looks");
+        MAP.put("3 · Comment ça bouge", "3 · How it moves");
+        MAP.put("4 · Calibrage — une fois pour toutes", "4 · Calibration — once and for all");
+        MAP.put("Accès réseau (météo, arcs)", "Network access (weather, arcs)");
+        MAP.put("Action de la tuile", "Tile action");
+        MAP.put("Active d’abord le service MonOrb", "Enable the MonOrb service first");
+        MAP.put("Active le dégradé pour une couleur qui évolue avec le niveau (bas → milieu → haut), ou désactive-le pour une couleur unique (celle du haut).", "Turn the gradient on for a colour that changes with the level (low → mid → high), or off for a single colour (the high one).");
+        MAP.put("Active le service d’accessibilité MonOrb dans Autorisations, tout en bas.", "Enable the MonOrb accessibility service in Permissions, at the very bottom.");
+        MAP.put("Activé", "On");
+        MAP.put("Affiche le Monocle et le Board par-dessus les autres applis. Ne lit ni notifications, ni contenu d’écran, ni saisies. Sans lui, MonOrb ne peut rien afficher.", "Shows the Monocle and the Board over other apps. Reads neither notifications, screen content, nor input. Without it, MonOrb cannot display anything.");
+        MAP.put("Afficher les applis favorites", "Show favourite apps");
+        MAP.put("Afficher l’orbe au-dessus du Board", "Show the orb above the Board");
+        MAP.put("Afficher/masquer le Monocle", "Show/hide the Monocle");
+        MAP.put("Ajoute la tuile au panneau des réglages rapides via son bouton d’édition (crayon). Son libellé et son état suivent l’action choisie.", "Add the tile to the Quick Settings panel with its edit button (pencil). Its label and state follow the chosen action.");
+        MAP.put("Allumée", "On");
+        MAP.put("Android refuse ce changement sans autorisation", "Android refuses this change without permission");
+        MAP.put("Animations du Board", "Board animations");
+        MAP.put("Animer l’orbe (points et lévitation)", "Animate the orb (dots and levitation)");
+        MAP.put("Anneau et arcs", "Ring and arcs");
+        MAP.put("Appli au choix", "App of your choice");
+        MAP.put("Appli au clic sur l’orbe", "App opened when tapping the orb");
+        MAP.put("Appli choisie : ", "Chosen app: ");
+        MAP.put("Appli choisie introuvable", "Chosen app not found");
+        MAP.put("Appli choisie introuvable — choisis-en une dans Orbe", "Chosen app not found — pick one in Orb");
+        MAP.put("Appli d’assistant", "Assistant app");
+        MAP.put("Application horloge introuvable", "Clock app not found");
+        MAP.put("Arrondi du Board", "Board corner radius");
+        MAP.put("Arrondi du fond", "Background corner radius");
+        MAP.put("Assistant introuvable", "Assistant not found");
+        MAP.put("Au clic sur l’orbe", "When tapping the orb");
+        MAP.put("Au moins un lieu reste visible", "At least one spot stays visible");
+        MAP.put("Aucune appli pour enregistrer le fichier", "No app to save the file");
+        MAP.put("Aucune appli pour ouvrir le fichier", "No app to open the file");
+        MAP.put("Aucune application trouvée.", "No app found.");
+        MAP.put("Aucune ville trouvée.", "No city found.");
+        MAP.put("Autorisation normale Android, accordée à l’installation, sans demande à l’écran et non révocable séparément. Sert à la météo (ville choisie à la main, aucune localisation) et à l’état Wi-Fi/réseau.", "Normal Android permission, granted at install time, with no on-screen prompt and not separately revocable. Used for weather (city chosen by hand, no location) and Wi-Fi/network state.");
+        MAP.put("Autorise d’abord la lecture du calendrier dans Autorisations.", "First allow calendar reading in Permissions.");
+        MAP.put("Autorise l’accès Ne pas déranger", "Allow Do Not Disturb access");
+        MAP.put("Autorise l’accès Ne pas déranger pour le mode muet", "Allow Do Not Disturb access for silent mode");
+        MAP.put("Board activé", "Board on");
+        MAP.put("Board désactivé", "Board off");
+        MAP.put("Board fermé", "Board closed");
+        MAP.put("Board ouvert", "Board open");
+        MAP.put("CAMÉRA — FIXE, NON DÉPLAÇABLE", "CAMERA — FIXED, NOT MOVABLE");
+        MAP.put("Cadre de date", "Date frame");
+        MAP.put("Calendrier (rendez-vous)", "Calendar (events)");
+        MAP.put("Calendrier autorisé", "Calendar allowed");
+        MAP.put("Calendrier non autorisé", "Calendar not allowed");
+        MAP.put("Chaque autorisation est indépendante : refuser l’une ne bloque que la fonction concernée, le reste de MonOrb continue de fonctionner. Android ne laisse pas une appli révoquer elle-même un accès : « Révoquer » ouvre les réglages système.", "Each permission is independent: refusing one only blocks the related feature, the rest of MonOrb keeps working. Android does not let an app revoke its own access: “Revoke” opens the system settings.");
+        MAP.put("Choisis jusqu’à 5 applis pour la tuile Favorites du Board. L’ordre de sélection est l’ordre d’affichage.", "Choose up to 5 apps for the Board Favorites tile. Selection order is display order.");
+        MAP.put("Choisis les calendriers pris en compte pour le prochain rendez-vous du Board.", "Choose which calendars count for the next event on the Board.");
+        MAP.put("Choisis tes favorites dans les réglages", "Choose your favourites in the settings");
+        MAP.put("Comportement actuel : un tap affiche ou masque le Monocle", "Current behaviour: one tap shows or hides the Monocle");
+        MAP.put("Conserver le Monocle en plein écran", "Keep the Monocle in full screen");
+        MAP.put("Couleur d’accent", "Accent colour");
+        MAP.put("Couleurs du Monocle", "Monocle colours");
+        MAP.put("Curseur de luminosité dans le Board", "Brightness slider in the Board");
+        MAP.put("CÔTÉ DROIT", "RIGHT SIDE");
+        MAP.put("CÔTÉ GAUCHE", "LEFT SIDE");
+        MAP.put("Dem. ", "Tom. ");
+        MAP.put("Décalage horizontal", "Horizontal offset");
+        MAP.put("Décalage vertical", "Vertical offset");
+        MAP.put("Dégradé selon le niveau", "Gradient by level");
+        MAP.put("Désactivé", "Off");
+        MAP.put("Désactivé : toucher le Monocle n’ouvre plus le Board, l’information reste dans le Monocle. Le glisser luminosité et les touchers des éléments continuent de fonctionner.", "Off: tapping the Monocle no longer opens the Board; information stays in the Monocle. The brightness drag and item taps keep working.");
+        MAP.put("Détail des autorisations", "Permission details");
+        MAP.put("Espacement : 0 % = éléments très serrés, place minimale ; 100 % = beaucoup d’espace, Monocle aéré sur toute la largeur. Symétrie activée : le côté le plus vide répartit ses espacements pour suivre l’autre côté.", "Spacing: 0% = very tight items, minimal room; 100% = lots of space, an airy Monocle across the full width. With symmetry on, the emptier side spreads its spacing to match the other side.");
+        MAP.put("Espacement des tuiles", "Tile spacing");
+        MAP.put("En charge", "Charging");
+        MAP.put("Export impossible : ", "Export failed: ");
+        MAP.put("Exporte tes réglages MonOrb dans un fichier, ou restaure-les depuis un fichier exporté. Le fichier ne contient ni diagnostic, ni rendez-vous, ni météo, ni ville.", "Export your MonOrb settings to a file, or restore them from an exported file. The file contains no diagnostics, events, weather or city.");
+        MAP.put("Exporter les réglages…", "Export settings…");
+        MAP.put("Favorites affichées", "Favorites shown");
+        MAP.put("Favorites masquées", "Favorites hidden");
+        MAP.put("Fenêtres et niveaux lus :\n", "Windows and levels read:\n");
+        MAP.put("Fermer le Board au toucher extérieur", "Close the Board when tapping outside");
+        MAP.put("Filins-infos · 2 places", "Info threads · 2 spots");
+        MAP.put("Filtrer les applications…", "Filter apps…");
+        MAP.put("Fluidité des animations", "Animation smoothness");
+        MAP.put("Fond du Monocle", "Monocle background");
+        MAP.put("Forme du Board", "Board shape");
+        MAP.put("Fréquence des ondes", "Wave frequency");
+        MAP.put("Garder le Monocle symétrique", "Keep the Monocle symmetrical");
+        MAP.put("Glisse pour choisir, la couleur s’applique au relâcher.", "Drag to choose; the colour applies on release.");
+        MAP.put("Glisse sur le spectre pour choisir la teinte, appliquée au relâcher, puis touche une case d’intensité. L’anneau batterie et les arcs Wi-Fi/réseau gardent tes couleurs.", "Drag on the spectrum to choose the hue, applied on release, then tap an intensity swatch. The battery ring and Wi-Fi/network arcs keep your colours.");
+        MAP.put("Glisse ⠿ pour déplacer un élément d’une ligne à l’autre ou l’ordonner dans sa ligne : grandes cartes (3 maximum), tuiles fines (2 maximum), pastilles (5 maximum). La largeur se partage à parts égales sur chaque ligne. 👁 pour afficher/masquer.", "Drag ⠿ to move an item between rows or reorder it within its row: large cards (3 maximum), slim tiles (2 maximum), dots (5 maximum). Width is shared equally on each row. 👁 shows/hides.");
+        MAP.put("Glisser sur le Monocle : luminosité", "Drag on the Monocle: brightness");
+        MAP.put("HUD luminosité", "Brightness HUD");
+        MAP.put("Halo de lisibilité", "Readability halo");
+        MAP.put("Haut / couleur unique", "High / single colour");
+        MAP.put("Hauteur du Board", "Board height");
+        MAP.put("Heritage · lignes actuelles", "Heritage · current rows");
+        MAP.put("Import impossible : ", "Import failed: ");
+        MAP.put("Importer ces réglages ?", "Import these settings?");
+        MAP.put("Importer des réglages…", "Import settings…");
+        MAP.put("Intensité", "Intensity");
+        MAP.put("Intensité ", "Intensity ");
+        MAP.put("Interface des réglages", "Settings interface");
+        MAP.put("Invoque l’assistant par défaut du téléphone", "Invokes the phone’s default assistant");
+        MAP.put("La liste reproduit le Monocle de haut en bas : au-dessus de la caméra = côté gauche, en dessous = côté droit. Glisse ⠿ vers le haut ou le bas pour réordonner ou changer de côté, 👁 pour afficher/masquer.", "The list mirrors the Monocle top to bottom: above the camera = left side, below = right side. Drag ⠿ up or down to reorder or change side, 👁 shows/hides.");
+        MAP.put("Lampe torche indisponible", "Flashlight unavailable");
+        MAP.put("Lance l’application que tu choisis", "Launches the app you choose");
+        MAP.put("Largeur du Board", "Board width");
+        MAP.put("Le clic ne fait rien", "Tap does nothing");
+        MAP.put("Ligne ", "Row ");
+        MAP.put("Ligne 1 · grandes", "Row 1 · large");
+        MAP.put("Ligne 2 · fines", "Row 2 · slim");
+        MAP.put("Ligne 3 · pastilles", "Row 3 · dots");
+        MAP.put("Lit le niveau de signal mobile pour l’arc réseau. Sans lui, l’arc reste à zéro, tout le reste fonctionne.", "Reads the mobile signal level for the network arc. Without it, the arc stays at zero and everything else works.");
+        MAP.put("Lit le prochain rendez-vous, en lecture seule, pour le Board. Sans lui, pas de rendez-vous affiché, tout le reste fonctionne. MonOrb ne modifie rien.", "Reads the next event, read-only, for the Board. Without it, no event is shown and everything else works. MonOrb changes nothing.");
+        MAP.put("Luminosité", "Brightness");
+        MAP.put("L’anneau se centre automatiquement sur l’encoche caméra. Ajuste ici si ton modèle décale légèrement l’objectif.", "The ring centres itself on the camera cutout automatically. Adjust here if your model offsets the lens slightly.");
+        MAP.put("L’orbe pulse et son iris s’illumine", "The orb pulses and its iris lights up");
+        MAP.put("Marge caméra", "Camera margin");
+        MAP.put("Marge du Board", "Board margin");
+        MAP.put("Marge extérieure", "Outer margin");
+        MAP.put("Masqués", "Hidden");
+        MAP.put("Modifier la valeur : ", "Edit value: ");
+        MAP.put("MonOrb activé", "MonOrb on");
+        MAP.put("Monocle actif, sans notification. Tu peux quitter cette appli.", "Monocle active, no notification. You can leave this app.");
+        MAP.put("Météo", "Weather");
+        MAP.put("Météo : ", "Weather: ");
+        MAP.put("Ne pas déranger", "Do Not Disturb");
+        MAP.put("Ne pas déranger (mode muet)", "Do Not Disturb (silent mode)");
+        MAP.put("Neuf emplacements fixes : 1 orbe, 2 satellites en haut, 4 en bas, 2 infos sur les filins. Chaque emplacement peut rester vide. Glisse ⠿ pour échanger les emplacements, 👁 pour afficher/masquer en place.", "Nine fixed spots: 1 orb, 2 satellites at the top, 4 at the bottom, 2 infos on the threads. Each spot can stay empty. Drag ⠿ to swap spots, 👁 shows/hides in place.");
+        MAP.put("Onde de propagation du Monocle", "Monocle propagation wave");
+        MAP.put("Opacité du Board", "Board opacity");
+        MAP.put("Opacité du fond", "Background opacity");
+        MAP.put("Orbe MonOrb", "MonOrb orb");
+        MAP.put("Orbe · 1 place", "Orb · 1 spot");
+        MAP.put("Orbital lieu ", "Orbital spot ");
+        MAP.put("Orbital · orbe, satellites et filins-infos", "Orbital · orb, satellites and info threads");
+        MAP.put("Ouvrir les infos de l’application MonOrb", "Open the MonOrb app info");
+        MAP.put("Ouvrir/fermer le Board", "Open/close the Board");
+        MAP.put("Permet de régler la luminosité en glissant sur le Monocle ou l’arc du Board. Sans lui, le glisser ne change rien.", "Lets you adjust brightness by dragging on the Monocle or the Board arc. Without it, dragging changes nothing.");
+        MAP.put("Permet à la tuile Son de passer en mode muet / Ne pas déranger depuis le Board. Sans lui, cette action ouvre les réglages système.", "Lets the Sound tile switch to silent / Do Not Disturb from the Board. Without it, this action opens the system settings.");
+        MAP.put("Peu nuageux", "Partly cloudy");
+        MAP.put("Position de l’orbe (Heritage)", "Orb position (Heritage)");
+        MAP.put("Présentation du Board", "Board presentation");
+        MAP.put("Prêt. Active MonOrb quand tu veux.", "Ready. Turn MonOrb on whenever you like.");
+        MAP.put("Pulsations de l’anneau en charge", "Ring pulses while charging");
+        MAP.put("Rafraîchissement : ", "Refresh: ");
+        MAP.put("Rebond des animations", "Animation bounce");
+        MAP.put("Recherche impossible (réseau ?).", "Search failed (network?).");
+        MAP.put("Recherche…", "Searching…");
+        MAP.put("Relief anneau et arcs", "Ring and arc relief");
+        MAP.put("Rien de prévu", "Nothing scheduled");
+        MAP.put("Réglages", "Settings");
+        MAP.put("Réglages exportés", "Settings exported");
+        MAP.put("Réglages importés", "Settings imported");
+        MAP.put("Réglages restreints (installation hors Play Store)", "Restricted settings (install outside the Play Store)");
+        MAP.put("Réglages seuls, aperçus compris · Monocle/Board inchangés", "Settings only, previews included · Monocle/Board unchanged");
+        MAP.put("Réseau", "Network");
+        MAP.put("Révoquer (réglages système)", "Revoke (system settings)");
+        MAP.put("Satellites bas · 4 places", "Bottom satellites · 4 spots");
+        MAP.put("Satellites haut · 2 places", "Top satellites · 2 spots");
+        MAP.put("Sauvegarde des réglages", "Settings backup");
+        MAP.put("Service d’accessibilité", "Accessibility service");
+        MAP.put("Service inactif", "Service inactive");
+        MAP.put("Si le service d’accessibilité MonOrb est grisé ou refusé, Android bloque les applis installées hors Play Store. Pour l’autoriser :\n1. Ouvre les infos de l’application MonOrb (bouton ci-dessous, ou Paramètres > Applis > MonOrb).\n2. Touche le menu ⋮ en haut à droite, puis « Autoriser les réglages restreints » et confirme (code ou empreinte demandés).\n3. Reviens ici et touche « Activer le service d’accessibilité MonOrb », puis active MonOrb dans la liste (Applis installées).\nSi le menu ⋮ n’apparaît pas, l’autorisation est déjà accordée ou ton Android la place ailleurs dans les infos de l’appli. MonOrb ne lit ni tes notifications ni le contenu de l’écran : le service ne sert qu’à afficher le Monocle et le Board.", "If the MonOrb accessibility service is greyed out or refused, Android is blocking apps installed outside the Play Store. To allow it:\n1. Open the MonOrb app info (button below, or Settings > Apps > MonOrb).\n2. Tap the ⋮ menu at the top right, then “Allow restricted settings” and confirm (PIN or fingerprint may be requested).\n3. Come back here and tap “Enable the MonOrb accessibility service”, then turn MonOrb on in the list (Installed apps).\nIf the ⋮ menu does not appear, permission is already granted or your Android puts it elsewhere in the app info. MonOrb reads neither your notifications nor your screen content: the service only displays the Monocle and the Board.");
+        MAP.put("Son · ", "Sound · ");
+        MAP.put("Sélection complète — retire une appli pour en changer", "Selection full — remove an app to change one");
+        MAP.put("Ta sélection (", "Your selection (");
+        MAP.put("Taille de guêpe", "Waist pinch");
+        MAP.put("Taille de l’orbe", "Orb size");
+        MAP.put("Thème", "Theme");
+        MAP.put("Thème clair", "Light theme");
+        MAP.put("Thème clair, sombre ou système", "Light, dark or system theme");
+        MAP.put("Thème sombre", "Dark theme");
+        MAP.put("Thème système", "System theme");
+        MAP.put("Touche le disque pour passer de clair à sombre, puis système.", "Tap the disc to switch from light to dark, then system.");
+        MAP.put("Toutes les applications", "All apps");
+        MAP.put("Tuile MonOrb dans les réglages rapides", "MonOrb tile in Quick Settings");
+        MAP.put("Tuile désactivée", "Tile disabled");
+        MAP.put("Téléphone (signal mobile)", "Phone (mobile signal)");
+        MAP.put("Un tap ouvre le Board avec les applis favorites", "One tap opens the Board with favourite apps");
+        MAP.put("Un tap ouvre le Board, le suivant le referme", "One tap opens the Board, the next closes it");
+        MAP.put("Une fréquence plus rapide consommera davantage de batterie.", "A faster frequency will use more battery.");
+        MAP.put("Valeur entre %.1f et %.1f%s", "Value between %.1f and %.1f%s");
+        MAP.put("Valeur illisible", "Unreadable value");
+        MAP.put("Ville : ", "City: ");
+        MAP.put("Vitesse de l’onde", "Wave speed");
+        MAP.put("Vitesse des animations", "Animation speed");
+        MAP.put("Vitesse des pulsations", "Pulse speed");
+        MAP.put("Voir dans les réglages système", "View in system settings");
+        MAP.put("WindowManager absent", "WindowManager missing");
+        MAP.put("Zoom de l’interface", "Interface zoom");
+        MAP.put("\nFenêtres overlay : ", "\nOverlay windows: ");
+        MAP.put("\nRendez-vous : ", "\nEvent: ");
+        MAP.put("\nfenêtres attachées : ", "\nattached windows: ");
+        MAP.put("\nfenêtres vues : ", "\nwindows seen: ");
+        MAP.put("\ninset haut : ", "\ntop inset: ");
+        MAP.put("\nsignaux insets/racine/métriques/fenêtres : ", "\ninsets/root/metrics/windows signals: ");
+        MAP.put("\nstick caméra : toujours actif, rotation ", "\ncamera stick: always active, rotation ");
+        MAP.put("accent, couleurs, interface", "accent, colours, interface");
+        MAP.put("accès, diagnostic", "access, diagnostics");
+        MAP.put("au-delà du maximum · à déplacer ou masquer", "over the maximum · move or hide");
+        MAP.put("aucun rendez-vous sous 7 jours", "no event within 7 days");
+        MAP.put("aucun réglage valide", "no valid setting");
+        MAP.put("aucune donnée pour l’instant", "no data yet");
+        MAP.put("autorisation calendrier non accordée", "calendar permission not granted");
+        MAP.put("barre de statut présente : ", "status bar present: ");
+        MAP.put("bêta 1.9.9", "beta 1.9.9");
+        MAP.put("calendrier : ", "calendar: ");
+        MAP.put("callback réseau mobile", "mobile network callback");
+        MAP.put("callback torche", "flashlight callback");
+        MAP.put("dans ", "in ");
+        MAP.put("duplication structurelle", "structural duplication");
+        MAP.put("engrenage Board", "Board gear");
+        MAP.put("erreur: ", "error: ");
+        MAP.put("favoris Board", "Board favourites");
+        MAP.put("fenêtre", "window");
+        MAP.put("fenêtres overlay OK : ", "overlay windows OK: ");
+        MAP.put("fichier illisible", "unreadable file");
+        MAP.put("fichier trop gros", "file too large");
+        MAP.put("fond Orbital", "Orbital background");
+        MAP.put("format inconnu", "unknown format");
+        MAP.put("info sur filin", "thread info");
+        MAP.put("masqué · ligne ", "hidden · row ");
+        MAP.put("météo", "weather");
+        MAP.put("orbe centrale", "central orb");
+        MAP.put("pas encore lu", "not read yet");
+        MAP.put("pas encore testée", "not tested yet");
+        MAP.put("pas encore vérifiées", "not checked yet");
+        MAP.put("plein dans ", "full in ");
+        MAP.put("plein écran, luminosité, tuile", "full screen, brightness, tile");
+        MAP.put("récepteur état", "state receiver");
+        MAP.put("réglages absents ou trop nombreux", "settings missing or too many");
+        MAP.put("satellite bas", "bottom satellite");
+        MAP.put("satellite haut", "top satellite");
+        MAP.put("seuil 80 %", "80% threshold");
+        MAP.put("seuil 80 % atteint", "80% threshold reached");
+        MAP.put("signal mobile API 26-27", "mobile signal API 26-27");
+        MAP.put("version non prise en charge", "unsupported version");
+        MAP.put("ville, fréquence", "city, frequency");
+        MAP.put("voile Board", "Board veil");
+        MAP.put("zone batterie", "battery zone");
+        MAP.put("zone centre", "centre zone");
+        MAP.put("zone date", "date zone");
+        MAP.put("zone heure", "time zone");
+        MAP.put("zone météo", "weather zone");
+        MAP.put("zone son", "sound zone");
+        MAP.put("zone symétrique", "symmetric zone");
+        MAP.put("Éléments du Board", "Board items");
+        MAP.put("Épaisseur anneau et arcs", "Ring and arc thickness");
+        MAP.put("Éteinte", "Off");
+        MAP.put("échec ", "failed ");
+        MAP.put("éléments, forme, animations", "items, shape, animations");
+        MAP.put("éléments, forme, orbe, favoris", "items, shape, orb, favourites");
+        MAP.put("‹  Réglages", "‹  Settings");
+        MAP.put("○ Non autorisée", "○ Not allowed");
+        MAP.put("◎  Anneau batterie — caméra", "◎  Battery ring — camera");
+        MAP.put("● Autorisée", "● Allowed");
+        MAP.put("🔍  Rechercher une ville", "🔍  Search for a city");
+        MAP.put("Annuler", "Cancel");
+        MAP.put("Apparence", "Appearance");
+        MAP.put("Autorisations", "Permissions");
+        MAP.put("Autoriser", "Allow");
+        MAP.put("Bas", "Low");
+        MAP.put("Batterie", "Battery");
+        MAP.put("Brouillard", "Fog");
+        MAP.put("Bruine", "Drizzle");
+        MAP.put("Calendrier", "Calendar");
+        MAP.put("Calendriers", "Calendars");
+        MAP.put("Chercher", "Search");
+        MAP.put("Clair", "Clear");
+        MAP.put("Comportement", "Behaviour");
+        MAP.put("Couvert", "Overcast");
+        MAP.put("Demain", "Tomorrow");
+        MAP.put("Diagnostic", "Diagnostics");
+        MAP.put("Droite", "Right");
+        MAP.put("Espacement", "Spacing");
+        MAP.put("Favoris", "Favourites");
+        MAP.put("Forme", "Shape");
+        MAP.put("Gauche", "Left");
+        MAP.put("Heure", "Time");
+        MAP.put("Jour", "Day");
+        MAP.put("Milieu", "Mid");
+        MAP.put("Muet", "Silent");
+        MAP.put("Neige", "Snow");
+        MAP.put("Orbe", "Orb");
+        MAP.put("Orage", "Storm");
+        MAP.put("Pluie", "Rain");
+        MAP.put("Remplacer", "Replace");
+        MAP.put("Rendez-vous", "Event");
+        MAP.put("Rien", "None");
+        MAP.put("Son", "Sound");
+        MAP.put("Sonnerie", "Ring");
+        MAP.put("Teinte", "Hue");
+        MAP.put("Torche", "Flashlight");
+        MAP.put("Vibreur", "Vibrate");
+        MAP.put("Vide", "Empty");
+        MAP.put("Auj.", "Today");
+        MAP.put("Langue", "Language");
+        MAP.put("Système", "System");
+        MAP.put("Langue de l’application", "App language");
+        MAP.put("Système : suit la langue du téléphone. Français ou English force la langue de MonOrb.", "System: follows the phone language. Français or English forces MonOrb’s language.");
+        MAP.put("Interface en français.", "Interface in French.");
+        MAP.put("  (Open-Meteo, aucune localisation)", "  (Open-Meteo, no location)");
+    }
+}
