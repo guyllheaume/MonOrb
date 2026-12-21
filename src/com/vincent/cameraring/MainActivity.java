@@ -1249,8 +1249,10 @@ public class MainActivity extends Activity {
         LinearLayout permCard = newCard(root, "Autorisations");
         // Un seul accordéon pour l'ensemble des autorisations
         // détaillées (Vincent, 21 déc.) : la page reste courte,
-        // le détail se déploie d'un geste. Guide, sauvegarde et
-        // diagnostic gardent leurs propres blocs en dessous.
+        // le détail se déploie d'un geste. Le guide réglages
+        // restreints vit dedans, au-dessus de l'accessibilité
+        // (Vincent, 21 déc. soir) ; sauvegarde et diagnostic
+        // gardent leurs propres blocs en dessous.
         LinearLayout permBloc = newBloc(permCard,
                 "Détail des autorisations", "perm");
         TextView permIntro = label(
@@ -1259,6 +1261,29 @@ public class MainActivity extends Activity {
         permIntro.setTextColor(lightTheme()
                 ? Color.rgb(70, 82, 96) : Color.rgb(170, 180, 190));
         permBloc.addView(permIntro);
+        // Guide réglages restreints (1.9.6): Android greys out
+        // accessibility for sideloaded apps until the user allows
+        // restricted settings for MonOrb specifically.
+        LinearLayout restrictedBloc = newBloc(permBloc,
+                "Réglages restreints (installation hors Play Store)",
+                "restricted");
+        TextView restrictedGuide = label(
+                L.t("Si le service d’accessibilité MonOrb est grisé ou refusé, Android bloque les applis installées hors Play Store. Pour l’autoriser :\n1. Ouvre les infos de l’application MonOrb (bouton ci-dessous, ou Paramètres > Applis > MonOrb).\n2. Touche le menu ⋮ en haut à droite, puis « Autoriser les réglages restreints » et confirme (code ou empreinte demandés).\n3. Reviens ici et touche « Activer le service d’accessibilité MonOrb », puis active MonOrb dans la liste (Applis installées).\nSi le menu ⋮ n’apparaît pas, l’autorisation est déjà accordée ou ton Android la place ailleurs dans les infos de l’appli. MonOrb ne lit ni tes notifications ni le contenu de l’écran : le service ne sert qu’à afficher le Monocle et le Board."),
+                13, false);
+        restrictedGuide.setTextColor(lightTheme()
+                ? Color.rgb(70, 82, 96) : Color.rgb(170, 180, 190));
+        restrictedBloc.addView(restrictedGuide);
+        Button appInfoButton = new Button(this);
+        appInfoButton.setText(L.t("Ouvrir les infos de l’application MonOrb"));
+        styleButton(appInfoButton, false);
+        appInfoButton.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (Exception ignored) {}
+        });
+        restrictedBloc.addView(appInfoButton);
         // Accessibilité (accès spécial, indispensable Monocle/Board)
         addPermissionRow(permBloc, L.t("Service d’accessibilité"),
                 L.t("Affiche le Monocle et le Board par-dessus les autres applis. Ne lit ni notifications, ni contenu d’écran, ni saisies. Sans lui, MonOrb ne peut rien afficher."),
@@ -1338,29 +1363,7 @@ public class MainActivity extends Activity {
                 L.t("Autorisation normale Android, accordée à l’installation, sans demande à l’écran et non révocable séparément. Sert à la météo (ville choisie à la main, aucune localisation) et à l’état Wi-Fi/réseau."),
                 networkGranted,
                 this::openAppDetails, true);
-        // Guide réglages restreints (1.9.6): Android greys out
-        // accessibility for sideloaded apps until the user allows
-        // restricted settings for MonOrb specifically.
-        LinearLayout restrictedBloc = newBloc(permCard,
-                "Réglages restreints (installation hors Play Store)",
-                "restricted");
-        TextView restrictedGuide = label(
-                L.t("Si le service d’accessibilité MonOrb est grisé ou refusé, Android bloque les applis installées hors Play Store. Pour l’autoriser :\n1. Ouvre les infos de l’application MonOrb (bouton ci-dessous, ou Paramètres > Applis > MonOrb).\n2. Touche le menu ⋮ en haut à droite, puis « Autoriser les réglages restreints » et confirme (code ou empreinte demandés).\n3. Reviens ici et touche « Activer le service d’accessibilité MonOrb », puis active MonOrb dans la liste (Applis installées).\nSi le menu ⋮ n’apparaît pas, l’autorisation est déjà accordée ou ton Android la place ailleurs dans les infos de l’appli. MonOrb ne lit ni tes notifications ni le contenu de l’écran : le service ne sert qu’à afficher le Monocle et le Board."),
-                13, false);
-        restrictedGuide.setTextColor(lightTheme()
-                ? Color.rgb(70, 82, 96) : Color.rgb(170, 180, 190));
-        restrictedBloc.addView(restrictedGuide);
-        Button appInfoButton = new Button(this);
-        appInfoButton.setText(L.t("Ouvrir les infos de l’application MonOrb"));
-        styleButton(appInfoButton, false);
-        appInfoButton.setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.parse("package:" + getPackageName())));
-            } catch (Exception ignored) {}
-        });
-        restrictedBloc.addView(appInfoButton);
+
 
         // Sauvegarde des réglages (1.9.6): JSON file through the
         // system picker; import asks before replacing anything.
@@ -1478,7 +1481,7 @@ public class MainActivity extends Activity {
             }
             hub.addView(row);
         }
-        TextView versionText = label(L.t("bêta 1.9.9"), 12, false);
+        TextView versionText = label(L.t("1.0.0"), 12, false);
         versionText.setGravity(android.view.Gravity.CENTER);
         versionText.setTextColor(lightTheme() ? Color.rgb(120, 132, 146)
                 : Color.rgb(120, 130, 140));

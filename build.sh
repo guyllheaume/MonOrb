@@ -14,7 +14,7 @@ mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$ANDROID_JAR" \
   --manifest AndroidManifest.xml --java "$OUT/gen" \
-  --min-sdk-version 26 --target-sdk-version 35 --version-code 145 --version-name 1.9.10-beta \
+  --min-sdk-version 26 --target-sdk-version 35 --version-code 147 --version-name 1.0.0 \
   "$OUT/res.zip"
 
 # Java sources
@@ -36,6 +36,6 @@ if [ ! -f debug.keystore ]; then
     -dname "CN=Camera Ring Debug,O=Vincent,C=FR" >/dev/null 2>&1
 fi
 "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android \
-  --out MonOrb-1.9.10-beta.apk "$OUT/aligned.apk"
-"$BT/apksigner" verify --verbose MonOrb-1.9.10-beta.apk | head -5
-ls -lh MonOrb-1.9.10-beta.apk
+  --out MonOrb-1.0.0.apk "$OUT/aligned.apk"
+"$BT/apksigner" verify --verbose MonOrb-1.0.0.apk | head -5
+ls -lh MonOrb-1.0.0.apk
