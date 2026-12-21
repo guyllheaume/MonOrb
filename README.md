@@ -1,6 +1,8 @@
 # MonOrb
 
-**The living dial of your phone, hanging on its camera.**
+<p align="center"><img src="docs/logo.png" width="180" alt="MonOrb logo"></p>
+
+**The living lens of your phone, hanging on its camera.**
 
 [Version française](README.fr.md)
 

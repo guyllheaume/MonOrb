@@ -1,6 +1,6 @@
 # MonOrb
 
-**Le cadran vivant de ton téléphone, accroché à sa caméra.**
+**La lentille vivante de ton téléphone, accrochée à sa caméra.**
 
 [English version](README.en.md)
 
