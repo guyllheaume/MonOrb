@@ -1,0 +1,9 @@
+MonOrb is the living lens of your phone, hanging on its camera.
+
+A permanent capsule — the Monocle — wraps your front camera in the status bar: battery ring, Wi-Fi and mobile signal arcs, charging waves, all alive and discreet. Tap it and the Board unfolds: time, date, battery, weather for a fixed city (no location tracking), next calendar event, favourite apps, torch, Do Not Disturb and more. Two presentations: Heritage, the classic layout, and Orbital, a small solar system around a floating orb.
+
+What MonOrb deliberately does NOT do: it never reads your notifications and never touches your media. No account, no ads, no trackers. Weather comes from Open-Meteo for a city you type yourself. Everything else stays on your phone.
+
+Light by design: about 150 KB, no libraries, careful with battery (adjustable animation frame rate, anti-burn-in drift for OLED screens). English and French. Free software under GPL-3.0.
+
+I am not a developer. I have no technical skills. This app was coded entirely by AI, executing my vision. It is probably not perfect, but it is stable, light on resources and respectful of your privacy.

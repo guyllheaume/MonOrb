@@ -1,0 +1,9 @@
+MonOrb est la lentille vivante de ton téléphone, accrochée à sa caméra.
+
+Une capsule permanente — le Monocle — entoure ta caméra frontale dans la barre de statut : anneau batterie, arcs Wi-Fi et réseau mobile, ondes de charge, le tout vivant et discret. Un tap et le Board se déplie : heure, date, batterie, météo d'une ville fixe (sans localisation), prochain rendez-vous, applis favorites, torche, Ne pas déranger et plus. Deux présentations : Heritage, la classique, et Orbital, un petit système solaire autour d'une orbe flottante.
+
+Ce que MonOrb ne fait volontairement PAS : il ne lit jamais tes notifications et ne touche jamais à tes médias. Aucun compte, aucune pub, aucun traqueur. La météo vient d'Open-Meteo pour une ville que tu saisis toi-même. Tout le reste reste sur ton téléphone.
+
+Léger par conception : environ 150 Ko, aucune bibliothèque, économe en batterie (fluidité d'animation réglable, dérive anti-marquage pour écrans OLED). Français et anglais. Logiciel libre sous GPL-3.0.
+
+Je ne suis pas développeur. Je n'ai aucune compétence technique. Cette appli a été codée entièrement par l'IA, exécutant ma vision. Elle n'est probablement pas parfaite, mais elle est stable, peu gourmande et respectueuse de ta vie privée.
