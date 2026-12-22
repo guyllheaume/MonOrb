@@ -76,7 +76,7 @@ What the service **does not do**:
   access, by design;
 - it does not read input and never acts on your behalf.
 
-Full detail: [PRIVACY.md](PRIVACY.md) (in French).
+Full detail: [PRIVACY.en.md](PRIVACY.en.md) ([version française](PRIVACY.md)).
 
 ## Permissions
 
@@ -95,8 +95,8 @@ button. Refusing one only blocks the related feature:
 
 ## Installation (sideload)
 
-1. Download the APK from the GitHub Releases (once the first
-   public version is published) and install it. Android may show
+1. Download the APK from the [GitHub Releases](https://github.com/guyllheaume/MonOrb/releases)
+   and install it. Android may show
    a Play Protect warning for an app outside the Play Store: that
    is expected for a sideload.
 2. Open MonOrb, then **Permissions > Accessibility service** and
@@ -144,10 +144,9 @@ It is probably not perfect, but MonOrb does what it set out to do:
 give information in a visual, attractive way, while staying stable,
 light on resources and respectful of your privacy.
 
-## Licence
+## License
 
-Not decided yet. Options documented in
-[RELEASE.md](RELEASE.md): MIT or Apache-2.0 for simple openness,
-GPL-3.0 if copyleft is wanted (the open-source “islands”
-ecosystem is mostly GPL). Until a `LICENSE` file is present, the
-code remains “all rights reserved” by default.
+MonOrb is free software, released under the
+[GNU General Public License v3.0](LICENSE) (GPL-3.0): you may use,
+study, share and modify it, and redistributed versions must keep
+the same freedoms.

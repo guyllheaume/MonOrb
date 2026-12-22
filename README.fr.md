@@ -1,8 +1,10 @@
 # MonOrb
 
+<p align="center"><img src="docs/logo.png" width="180" alt="Logo MonOrb"></p>
+
 **La lentille vivante de ton téléphone, accrochée à sa caméra.**
 
-[English version](README.en.md)
+[English version](README.md)
 
 MonOrb affiche une capsule permanente autour de la caméra frontale — le
 **Monocle** — et un panneau dépliant — le **Board** — par-dessus les
@@ -10,9 +12,16 @@ autres applications. Pas de copie de Dynamic Island, pas d'accès aux
 notifications : seulement les informations que tu choisis, toujours à
 portée d'œil et de pouce.
 
-> État : bêta avancée (1.9.x), testée au quotidien sur un Samsung
-> Galaxy S25. Publication GitHub en préparation ; aucune version
-> publique n'est encore signée avec une clé de release.
+> État : version publique 1.0.0, testée au quotidien sur un Samsung
+> Galaxy S25. Télécharge l'APK depuis la page Releases.
+
+<p align="center">
+  <img src="docs/screenshots/home.jpg" width="220" alt="Accueil des réglages MonOrb">
+  <img src="docs/screenshots/monocle.jpg" width="220" alt="Monocle autour de la caméra frontale">
+  <img src="docs/screenshots/board-heritage.jpg" width="220" alt="Board, présentation Heritage">
+  <img src="docs/screenshots/board-orbital.jpg" width="220" alt="Board, présentation Orbital">
+  <img src="docs/screenshots/permissions.jpg" width="220" alt="Autorisations, chacune indépendante">
+</p>
 
 ## Le Monocle
 
@@ -86,8 +95,8 @@ concernée :
 
 ## Installation (sideload)
 
-1. Télécharge l'APK depuis les Releases GitHub (quand la première
-   version publique sera publiée) et installe-le. Android peut
+1. Télécharge l'APK depuis les [Releases GitHub](https://github.com/guyllheaume/MonOrb/releases)
+   et installe-le. Android peut
    afficher une alerte Play Protect pour une application hors Play
    Store : c'est attendu pour un sideload.
 2. Ouvre MonOrb, puis **Autorisations > Service d'accessibilité** et
@@ -138,9 +147,7 @@ objectif : donner des infos de manière visuelle et attrayante, en
 
 ## Licence
 
-Pas encore tranchée. Pistes documentées dans
-[RELEASE.md](RELEASE.md) : MIT ou Apache-2.0 pour une ouverture
-simple, GPL-3.0 si le copyleft est voulu (l'écosystème des
-« islands » open source est majoritairement en GPL). Tant qu'aucun
-fichier `LICENSE` n'est présent, le code reste « tous droits
-réservés » par défaut.
+MonOrb est un logiciel libre, publié sous
+[GNU General Public License v3.0](LICENSE) (GPL-3.0) : tu peux
+l'utiliser, l'étudier, le partager et le modifier, et les versions
+redistribuées doivent conserver les mêmes libertés.

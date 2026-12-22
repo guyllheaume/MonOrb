@@ -63,4 +63,4 @@ désactive que la fonction concernée.
 
 ## Contact
 
-Via les issues du dépôt GitHub du projet (à l'ouverture publique).
+Via les [issues du dépôt GitHub](https://github.com/guyllheaume/MonOrb/issues) du projet.
