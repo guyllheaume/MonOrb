@@ -12,7 +12,7 @@ autres applications. Pas de copie de Dynamic Island, pas d'accès aux
 notifications : seulement les informations que tu choisis, toujours à
 portée d'œil et de pouce.
 
-> État : version publique 1.0.0, testée au quotidien sur un Samsung
+> État : version publique 1.0.3, testée au quotidien sur un Samsung
 > Galaxy S25. Télécharge l'APK depuis la page Releases.
 
 <p align="center">
