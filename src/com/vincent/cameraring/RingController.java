@@ -499,6 +499,7 @@ public class RingController {
             settingsDirty = true;
         }
         else if (key.equals("weatherCity") || key.equals("weatherLat")
+                || key.startsWith("weatherCityName")
                 || key.equals("weatherLon")
                 || key.equals("weatherIntervalMin")) {
             settingsDirty = true;
@@ -1611,7 +1612,7 @@ public class RingController {
         timeTouch.setOnClickListener(v -> openClock(ctx));
         batteryTouch.setOnClickListener(v -> openBatterySettings(ctx));
         dateTouch.setOnClickListener(v -> openCalendar(ctx));
-        weatherTouch.setOnClickListener(v -> openWeatherApp(ctx));
+        weatherTouch.setOnClickListener(v -> onWeatherClick(false));
         View.OnTouchListener centerListener = (v, event) -> {
             if (!Prefs.boolValue(prefs, "brightnessSlider", false)) {
                 if (event.getAction() == android.view.MotionEvent.ACTION_UP) togglePanel();
@@ -2728,7 +2729,7 @@ public class RingController {
     private void onOrbitalItem(int id) {
         switch (id) {
             case 0: openFromBoard(() -> openClock(ctx)); break;
-            case 5: openFromBoard(() -> openWeatherApp(ctx)); break;
+            case 5: onWeatherClick(true); break;
             case 6: openFromBoard(() -> openCalendar(ctx)); break;
             case 1: openFromBoard(() -> openBatterySettings(ctx)); break;
             case 2: cycleRingerMode(ctx, () -> hidePanel()); refresh(); refreshOrbitalItems(); break;
@@ -2918,7 +2919,7 @@ public class RingController {
                     BoardItems.Item it) {
                 switch (it.id) {
                     case 0: return v -> openFromBoard(() -> openClock(ctx));
-                    case 5: return v -> openFromBoard(() -> openWeatherApp(ctx));
+                    case 5: return v -> onWeatherClick(true);
                     case 6: case 4: return v -> openFromBoard(() -> openCalendar(ctx));
                     case 1: return v -> openFromBoard(() -> openBatterySettings(ctx));
                     case 2: return v -> { cycleRingerMode(ctx, () -> hidePanel()); refresh(); };
@@ -3435,6 +3436,23 @@ public class RingController {
                     .apply();
             handler.post(() -> updatePanel());
         }).start();
+    }
+
+    /** Weather click (1.0.1): same behaviour in the Board and in
+     *  the Monocle (Board disabled or not) — open the weather app,
+     *  or cycle the saved cities in place (Board stays open so the
+     *  city name under the item is visible; toast names it). */
+    private void onWeatherClick(boolean fromBoard) {
+        if (WeatherCities.cycleOnClick(prefs)) {
+            WeatherCities.cycle(ctx, prefs);
+            weatherCheckForced = true;
+            refresh();
+            if (fromBoard) { updatePanel(); refreshOrbitalItems(); }
+        } else if (fromBoard) {
+            openFromBoard(() -> openWeatherApp(ctx));
+        } else {
+            openWeatherApp(ctx);
+        }
     }
 
     static void openWeatherApp(Context context) {

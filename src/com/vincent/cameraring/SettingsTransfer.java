@@ -15,8 +15,8 @@ import java.util.Set;
  *
  * Allowlist only: a key that is not a known setting is never
  * exported and never imported. Diagnostic dumps, calendar event
- * data, weather readings and the fixed weather location are
- * deliberately excluded -- the file carries choices, not data.
+ * data, weather readings are deliberately excluded; the five saved
+ * cities and click action are choices and are included (1.0.1) -- the file carries choices, not data.
  * Imported numbers are bounded through {@link Prefs} sanitizers,
  * strings are length- and format-checked, and unknown or
  * sensitive keys in a hand-edited file are ignored (counted, so
@@ -50,6 +50,10 @@ final class SettingsTransfer {
             "edgeMargin", "offsetX", "offsetY", "radiusExtra",
             "briefSpacing", "briefMargin", "animSpeed",
             "itemSpacingBaseDp", "briefAlpha", "briefCorner",
+            "weatherCityLat1", "weatherCityLat2", "weatherCityLat3",
+            "weatherCityLat4", "weatherCityLat5", "weatherCityLon1",
+            "weatherCityLon2", "weatherCityLon3", "weatherCityLon4",
+            "weatherCityLon5",
             "briefPositionPct", "islandAlpha", "islandCorner",
             "haloPct", "ringReliefPct", "itemSpacingPct",
             "animBounce", "itemSpacing");
@@ -58,10 +62,13 @@ final class SettingsTransfer {
             "batteryHigh", "wifiLow", "wifiMid", "wifiHigh",
             "cellularLow", "cellularMid", "cellularHigh", "appTheme",
             "animFps", "avatarClick", "avatarPos", "briefStyle", "qsTileAction",
-            "weatherIntervalMin", "language");
+            "weatherIntervalMin", "language", "weatherClickAction",
+            "weatherCityActive");
     private static final Set<String> STRING_KEYS = set(
             "favoriteApps", "avatarApp", "orbitalSlots",
-            "orbitalSlotShow");
+            "orbitalSlotShow", "recentColors",
+            "weatherCityName1", "weatherCityName2", "weatherCityName3",
+            "weatherCityName4", "weatherCityName5");
 
     private static Set<String> set(String... keys) {
         Set<String> out = new HashSet<>();
@@ -295,6 +302,20 @@ final class SettingsTransfer {
                 }
                 return value;
             }
+            case "weatherCityName1": case "weatherCityName2":
+            case "weatherCityName3": case "weatherCityName4":
+            case "weatherCityName5":
+                return value.length() <= 80 ? value : null;
+            case "recentColors": {
+                if (value.isEmpty()) return value;
+                String[] parts = value.split(",");
+                if (parts.length > 5) return null;
+                for (String part : parts) {
+                    try { Integer.parseInt(part.trim()); }
+                    catch (NumberFormatException e) { return null; }
+                }
+                return value;
+            }
             default:
                 return null;
         }
@@ -339,5 +360,12 @@ final class SettingsTransfer {
             }
         }
         editor.apply();
+        // 1.0.1 : resynchronise la ville active importée (ou
+        // migre l'ancien format sans villes) vers les clés
+        // historiques lues par le Board et le Monocle.
+        WeatherCities.ensureMigrated(prefs);
+        if (WeatherCities.count(prefs) > 0) {
+            WeatherCities.activate(prefs, WeatherCities.active(prefs));
+        }
     }
 }

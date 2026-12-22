@@ -486,6 +486,8 @@ public class MainActivity extends Activity {
         // mettre cette liste à jour si un titre de bloc change.
         java.util.Set<String> keepBlocState = new java.util.HashSet<>(
                 java.util.Arrays.asList(
+                        "blocOpen_1 · Éléments du Monocle", "blocOpen_2 · Forme du Monocle",
+                        "blocOpen_3 · Comportement", "blocOpen_4 · Calibrage",
                         "blocOpen_1 · Ce qui s’affiche",
                         "blocOpen_2 · À quoi ça ressemble",
                         "blocOpen_3 · Comment ça bouge",
@@ -494,7 +496,7 @@ public class MainActivity extends Activity {
                         "blocOpen_Tuiles", "blocOpen_Forme du panneau",
                         "blocOpen_Comportement", "blocOpen_Orbe", "blocOpen_Avatar",
                         "blocOpen_Favorites", "blocOpen_Calendriers",
-                        "blocOpen_Couleurs du Monocle",
+                        "blocOpen_Couleurs du Monocle", "blocOpen_Couleurs",
                         "blocOpen_Diagnostic", "blocOpen_Détail des autorisations",
                         "blocOpen_Interface des réglages",
                         "blocOpen_Interface",
@@ -749,7 +751,7 @@ public class MainActivity extends Activity {
         // 1 ce qui s'affiche, 2 à quoi ça ressemble, 3 comment ça
         // bouge, 4 calibrage. Mêmes prefs, mêmes valeurs, sliders
         // inchangés en nature ; seuls l'ordre et les libellés changent.
-        LinearLayout afficheBloc = newBloc(islandCard, "1 · Ce qui s’affiche", "island");
+        LinearLayout afficheBloc = newBloc(islandCard, "1 · Éléments du Monocle", "island");
         TextView elementsHint = label(
                 L.t("La liste reproduit le Monocle de haut en bas : au-dessus de la caméra = côté gauche, en dessous = côté droit. Glisse ⠿ vers le haut ou le bas pour réordonner ou changer de côté, 👁 pour afficher/masquer."),
                 13, false);
@@ -757,7 +759,7 @@ public class MainActivity extends Activity {
         afficheBloc.addView(elementsHint);
         addElementRows(afficheBloc);
 
-        LinearLayout aspectBloc = newBloc(islandCard, "2 · À quoi ça ressemble", "island");
+        LinearLayout aspectBloc = newBloc(islandCard, "2 · Forme du Monocle", "island");
         aspectBloc.addView(label(L.t("Forme"), 16, true));
         addSwitch(aspectBloc, L.t("Fond du Monocle"), "showIsland", true);
         addSwitch(aspectBloc, L.t("Taille de guêpe"), "waistOn", true);
@@ -781,7 +783,7 @@ public class MainActivity extends Activity {
         // Couleurs du Monocle déplacées dans Apparence (1.9.2) :
         // un seul lieu pour toutes les couleurs.
 
-        LinearLayout bougeBloc = newBloc(islandCard, "3 · Comment ça bouge", "island");
+        LinearLayout bougeBloc = newBloc(islandCard, "3 · Comportement", "island");
         addChoiceRow(bougeBloc, L.t("Fluidité des animations"), "animFps", 2,
                 new String[]{"30 fps", "45 fps", "60 fps"});
         // Fréquence des ondes (1.8.11, renommée/remontée en 1.9.1) :
@@ -796,8 +798,7 @@ public class MainActivity extends Activity {
         addSwitch(bougeBloc, L.t("Pulsations de l’anneau en charge"), "ringAnim", true);
         addSlider(bougeBloc, L.t("Vitesse des pulsations"), "ringAnimMs", 8000, 60000, 24000, " ms");
 
-        LinearLayout calibBloc = newBloc(islandCard,
-                "4 · Calibrage — une fois pour toutes", "comp");
+        LinearLayout calibBloc = newBloc(islandCard, "4 · Calibrage", "comp");
         TextView hint = label(
                 L.t("L’anneau se centre automatiquement sur l’encoche caméra. Ajuste ici si ton modèle décale légèrement l’objectif."),
                 13, false);
@@ -1087,9 +1088,131 @@ public class MainActivity extends Activity {
         });
 
         LinearLayout weatherCard = newCard(root, "Météo");
-        TextView cityLabel = label(L.t("Ville : ") + Prefs.stringValue(prefs, "weatherCity", "Paris")
-                + L.t("  (Open-Meteo, aucune localisation)"), 15, false);
-        weatherCard.addView(cityLabel);
+        // Cinq villes enregistrées (1.0.1, croquis Vincent) :
+        // ville active marquée + température, croix discrète pour
+        // supprimer, emplacement libre pour ajouter. La ville
+        // active est synchronisée partout (WeatherCities).
+        WeatherCities.ensureMigrated(prefs);
+        TextView cityHint = label(L.t("Jusqu’à 5 villes, sans localisation (Open-Meteo). Touche une ville pour l’activer, glisse ⠿ pour réordonner, × pour la retirer."),
+                13, false);
+        cityHint.setTextColor(lightTheme() ? Color.rgb(70, 82, 96)
+                : Color.rgb(170, 180, 190));
+        weatherCard.addView(cityHint);
+        // Recherche unique en haut (1.0.2) : un champ par slot
+        // alourdirait la page, celui-ci reste léger et propre.
+        LinearLayout citySearchBox = new LinearLayout(this);
+        citySearchBox.setOrientation(LinearLayout.VERTICAL);
+        weatherCard.addView(citySearchBox);
+        LinearLayout cityList = new LinearLayout(this);
+        cityList.setOrientation(LinearLayout.VERTICAL);
+        weatherCard.addView(cityList);
+        Runnable[] buildCities = new Runnable[1];
+        buildCities[0] = () -> {
+            cityList.removeAllViews();
+            int active = WeatherCities.active(prefs);
+            for (int i = 0; i < WeatherCities.MAX; i++) {
+                final int slot = i;
+                String name = WeatherCities.name(prefs, i);
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                GradientDrawable rowBg = new GradientDrawable();
+                boolean isActive = !name.isEmpty() && i == active;
+                rowBg.setColor(isActive
+                        ? Accent.tintBg(accent(), lightTheme())
+                        : lightTheme() ? Color.rgb(243, 246, 250)
+                        : Color.rgb(28, 36, 46));
+                rowBg.setCornerRadius(dp(16));
+                if (isActive) rowBg.setStroke(dp(2), accent());
+                row.setBackground(rowBg);
+                row.setPadding(dp(14), dp(6), dp(8), dp(6));
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(54));
+                rowParams.setMargins(0, dp(4), 0, dp(4));
+                row.setLayoutParams(rowParams);
+                TextView nameView = label(name.isEmpty()
+                        ? L.t("— emplacement libre —") : name, 16, isActive);
+                nameView.setPadding(0, 0, 0, 0);
+                nameView.setTextColor(name.isEmpty()
+                        ? (lightTheme() ? Color.rgb(120, 132, 146)
+                        : Color.rgb(120, 130, 140))
+                        : (lightTheme() ? Color.rgb(18, 24, 32) : Color.WHITE));
+                nameView.setLayoutParams(new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                if (!name.isEmpty()) {
+                    TextView handle = label("⠿", 20, false);
+                    handle.setPadding(dp(2), 0, dp(10), 0);
+                    handle.setContentDescription(L.t("Réordonner ") + name);
+                    handle.setOnTouchListener(new android.view.View.OnTouchListener() {
+                        private float downY;
+                        @Override public boolean onTouch(android.view.View v,
+                                android.view.MotionEvent event) {
+                            switch (event.getActionMasked()) {
+                                case android.view.MotionEvent.ACTION_DOWN:
+                                    downY = event.getRawY();
+                                    android.view.ViewParent parent = v.getParent();
+                                    while (parent != null) {
+                                        parent.requestDisallowInterceptTouchEvent(true);
+                                        parent = parent.getParent();
+                                    }
+                                    row.setElevation(dp(6));
+                                    return true;
+                                case android.view.MotionEvent.ACTION_MOVE:
+                                    row.setTranslationY(event.getRawY() - downY);
+                                    return true;
+                                case android.view.MotionEvent.ACTION_UP: {
+                                    int steps = Math.round(
+                                            (event.getRawY() - downY) / dp(62));
+                                    row.setTranslationY(0);
+                                    row.setElevation(0);
+                                    if (steps != 0) {
+                                        WeatherCities.move(prefs, slot,
+                                                slot + steps);
+                                        updatePreview();
+                                    }
+                                    cityList.post(() -> buildCities[0].run());
+                                    return true;
+                                }
+                                case android.view.MotionEvent.ACTION_CANCEL:
+                                    // Annulation propre : aucun effet.
+                                    row.setTranslationY(0);
+                                    row.setElevation(0);
+                                    return true;
+                                default:
+                                    return false;
+                            }
+                        }
+                    });
+                    row.addView(handle);
+                }
+                row.addView(nameView);
+                if (isActive) {
+                    TextView temp = label(Prefs.stringValue(prefs, "weatherTemp", "--°"),
+                            16, true);
+                    temp.setPadding(0, 0, dp(6), 0);
+                    temp.setTextColor(accentText());
+                    row.addView(temp);
+                }
+                if (!name.isEmpty()) {
+                    Button remove = smallButton("×");
+                    remove.setTextSize(18);
+                    remove.setContentDescription(L.t("Retirer ") + name);
+                    remove.setOnClickListener(v -> {
+                        WeatherCities.remove(prefs, slot);
+                        buildCities[0].run();
+                        updatePreview();
+                    });
+                    row.addView(remove);
+                    row.setOnClickListener(v -> {
+                        WeatherCities.activate(prefs, slot);
+                        buildCities[0].run();
+                        updatePreview();
+                    });
+                }
+                cityList.addView(row);
+            }
+        };
+        buildCities[0].run();
         LinearLayout cityRow = new LinearLayout(this);
         cityRow.setOrientation(LinearLayout.HORIZONTAL);
         EditText cityInput = new EditText(this);
@@ -1114,10 +1237,10 @@ public class MainActivity extends Activity {
         citySearchParams.setMargins(0, dp(8), 0, dp(4));
         citySearch.setLayoutParams(citySearchParams);
         cityRow.addView(citySearch);
-        weatherCard.addView(cityRow);
+        citySearchBox.addView(cityRow);
         LinearLayout cityResults = new LinearLayout(this);
         cityResults.setOrientation(LinearLayout.VERTICAL);
-        weatherCard.addView(cityResults);
+        citySearchBox.addView(cityResults);
         citySearch.setOnClickListener(v -> {
             String query = cityInput.getText().toString().trim();
             if (query.isEmpty()) return;
@@ -1127,7 +1250,8 @@ public class MainActivity extends Activity {
                 try {
                     String url = "https://geocoding-api.open-meteo.com/v1/search?name="
                             + java.net.URLEncoder.encode(query, "UTF-8")
-                            + "&count=5&language=fr&format=json";
+                            + "&count=5&language=" + (L.en() ? "en" : "fr")
+                            + "&format=json";
                     java.net.HttpURLConnection conn =
                             (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
                     conn.setConnectTimeout(8000);
@@ -1159,13 +1283,16 @@ public class MainActivity extends Activity {
                             choice.setLayoutParams(new LinearLayout.LayoutParams(
                                     LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
                             choice.setOnClickListener(cv -> {
-                                prefs.edit().putString("weatherCity", name)
-                                        .putFloat("weatherLat", (float) lat)
-                                        .putFloat("weatherLon", (float) lon)
-                                        .putLong("weatherUpdated", 0).apply();
-                                cityLabel.setText(L.t("Ville : ") + name
-                                        + L.t("  (Open-Meteo, aucune localisation)"));
+                                int slot = WeatherCities.add(prefs, name, lat, lon);
+                                if (slot < 0) {
+                                    Toast.makeText(this,
+                                            L.t("5 villes déjà enregistrées : retire-en une d’abord."),
+                                            Toast.LENGTH_LONG).show();
+                                    return;
+                                }
                                 cityResults.removeAllViews();
+                                buildCities[0].run();
+                                updatePreview();
                                 Toast.makeText(this, L.t("Météo : ") + name,
                                         Toast.LENGTH_SHORT).show();
                             });
@@ -1180,6 +1307,12 @@ public class MainActivity extends Activity {
                 }
             }).start();
         });
+        addChoiceList(weatherCard, L.t("Au clic sur la météo"), "weatherClickAction", 0,
+                new String[]{L.t("Ouvrir l’appli météo"),
+                        L.t("Faire défiler les villes enregistrées")},
+                new String[]{L.t("Comportement actuel, dans le Board comme dans le Monocle"),
+                        L.t("Chaque clic passe à la ville suivante, avec son nom affiché ; même comportement Board et Monocle")},
+                null);
         // 2 h option removed in 1.4.2: a stored 120 falls back to 1 h.
         if (Prefs.intValue(prefs, "weatherIntervalMin", 60) == 120) {
             prefs.edit().putInt("weatherIntervalMin", 60).apply();
@@ -1430,12 +1563,12 @@ public class MainActivity extends Activity {
         sectionViews.put("Comportement", (android.view.View) behaviorCard.getTag());
         sectionViews.put("Autorisations", (android.view.View) permCard.getTag());
         String[][] tiles = {
-                {"island", "Monocle", L.t("éléments, forme, animations")},
-                {"brief", "Board", L.t("éléments, forme, orbe, favoris")},
-                {"apparence", "Apparence", L.t("accent, couleurs, interface")},
-                {"meteo", "Météo", L.t("ville, fréquence")},
-                {"comp", "Comportement", L.t("plein écran, luminosité, tuile")},
-                {"perm", "Autorisations", L.t("accès, diagnostic")},
+                {"island", "Monocle", L.t("éléments · forme · animations")},
+                {"brief", "Board", L.t("éléments · orbe · favoris")},
+                {"apparence", "Apparence", L.t("accent · couleurs")},
+                {"meteo", "Météo", L.t("villes · fréquence")},
+                {"comp", "Comportement", L.t("écran · luminosité · tuile")},
+                {"perm", "Autorisations", L.t("accès · diagnostic")},
         };
         LinearLayout hub = new LinearLayout(this);
         hub.setOrientation(LinearLayout.VERTICAL);
@@ -1453,22 +1586,25 @@ public class MainActivity extends Activity {
                 tileBg.setStroke(dp(1), lightTheme() ? Color.rgb(210, 218, 226)
                         : Color.rgb(38, 48, 60));
                 card.setBackground(tileBg);
-                card.setPadding(dp(10), dp(16), dp(10), dp(14));
+                card.setPadding(dp(10), dp(12), dp(10), dp(10));
                 card.addView(sectionIcon(tile[0]),
-                        new LinearLayout.LayoutParams(dp(56), dp(56)));
+                        new LinearLayout.LayoutParams(dp(42), dp(42)));
                 TextView tileName = label(tile[1], 16, true);
                 tileName.setGravity(android.view.Gravity.CENTER);
-                tileName.setPadding(0, dp(6), 0, 0);
+                tileName.setPadding(0, dp(3), 0, 0);
                 card.addView(tileName);
                 TextView tileSub = label(tile[2], 12, false);
                 tileSub.setGravity(android.view.Gravity.CENTER);
                 tileSub.setTextColor(lightTheme() ? Color.rgb(90, 100, 112)
                         : Color.rgb(150, 160, 170));
                 tileSub.setPadding(0, 0, 0, 0);
+                tileSub.setMaxLines(2);
                 card.addView(tileSub);
                 card.setOnClickListener(v -> showSection(tile[1]));
+                // Variante B (1.0.1) : hauteur identique pour les
+                // six cases, quelle que soit la langue.
                 LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                        0, dp(118), 1f);
                 tileParams.setMargins(dp(5), dp(5), dp(5), dp(5));
                 row.addView(card, tileParams);
             }
@@ -1481,7 +1617,7 @@ public class MainActivity extends Activity {
             }
             hub.addView(row);
         }
-        TextView versionText = label(L.t("1.0.0"), 12, false);
+        TextView versionText = label("1.0.3", 12, false);
         versionText.setGravity(android.view.Gravity.CENTER);
         versionText.setTextColor(lightTheme() ? Color.rgb(120, 132, 146)
                 : Color.rgb(120, 130, 140));
@@ -1655,11 +1791,14 @@ public class MainActivity extends Activity {
         // Réorga B (1.8.6) : l'état ouvert/fermé des anciens blocs
         // Monocle est repris par les nouveaux, rien ne se referme
         // sous les doigts de Vincent.
-        String legacyKey = title.startsWith("1 ·") ? "blocOpen_Éléments"
-                : title.startsWith("2 ·") || title.startsWith("3 ·")
-                        ? "blocOpen_Monocle"
+        String legacyKey = title.startsWith("1 ·")
+                        ? "blocOpen_1 · Ce qui s’affiche"
+                : title.startsWith("2 ·")
+                        ? "blocOpen_2 · À quoi ça ressemble"
+                : title.startsWith("3 ·")
+                        ? "blocOpen_3 · Comment ça bouge"
                 : title.startsWith("4 ·")
-                        ? "blocOpen_Précision — une fois pour toutes"
+                        ? "blocOpen_4 · Calibrage — une fois pour toutes"
                 : "Éléments du Board".equals(title) ? "blocOpen_Tuiles"
                 : "Forme du Board".equals(title)
                         ? "blocOpen_Forme du panneau"
@@ -1668,6 +1807,7 @@ public class MainActivity extends Activity {
                 : "Orbe".equals(title) ? "blocOpen_Avatar" : null;
         boolean[] open = {Prefs.boolValue(prefs, stateKey,
                 legacyKey != null ? Prefs.boolValue(prefs, legacyKey, false)
+                : "Couleurs".equals(title) ? true
                 : "Monocle".equals(title)
                         && Prefs.boolValue(prefs, "blocOpen_Capsule", false))};
         content.setVisibility(open[0] ? android.view.View.VISIBLE
@@ -2239,16 +2379,6 @@ public class MainActivity extends Activity {
         rebuildUiPreservingScroll();
     }
 
-    // Bounded HSV: saturation and value stay in the readable band of
-    // the recommended accents, whatever the chosen hue.
-    private static final float ACCENT_SAT_MIN = 0.35f;
-    private static final float ACCENT_SAT_MAX = 0.92f;
-    private static final float ACCENT_VAL_MIN = 0.82f;
-    private static final float ACCENT_VAL_MAX = 0.98f;
-    // Tappable intensities: five stable steps.
-    private static final float[] ACCENT_INTENSITIES =
-            {0.35f, 0.50f, 0.65f, 0.78f, 0.92f};
-
     private static float clamp(float v, float lo, float hi) {
         return Math.max(lo, Math.min(hi, v));
     }
@@ -2264,64 +2394,164 @@ public class MainActivity extends Activity {
         return bg;
     }
 
-    /** Hue spectrum: dragging only moves
-     *  the cursor and the hex readout — no preference write, no
-     *  preview rebuild, nothing that can glitch mid-gesture. The
-     *  colour is applied once, on release. */
-    private android.view.View accentSpectrum(float[] hsv, TextView hexLabel) {
+    // Apparence 1.0.1 (croquis Vincent) : un seul grand spectre,
+    // curseur Alpha dessous (pas de New/Old), 5 dernières couleurs,
+    // puis les cibles en lignes Low / Med / High-unique. Geste
+    // unique : toucher une case la sélectionne, puis spectre, Alpha
+    // ou récentes appliquent. Mêmes clés de préférences qu'avant
+    // (accentColor, battery/wifi/cellular Low/Mid/High + Gradient),
+    // donc les couleurs de Vincent sont préservées telles quelles.
+    private String selectedColorKey = "accentColor";
+
+    private int colorDefault(String key) {
+        if ("accentColor".equals(key)) return Accent.DEFAULT;
+        if (key.endsWith("Low")) return Color.rgb(248, 113, 113);
+        if (key.endsWith("Mid")) return Color.rgb(251, 191, 36);
+        if (key.startsWith("wifi")) return Color.rgb(125, 211, 252);
+        if (key.startsWith("cellular")) return Color.rgb(167, 243, 208);
+        return Color.rgb(74, 222, 128);
+    }
+
+    private int targetColor(String key) {
+        return Prefs.intValue(prefs, key, colorDefault(key));
+    }
+
+    private java.util.List<Integer> recentColors() {
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        String csv = Prefs.stringValue(prefs, "recentColors", "");
+        if (!csv.isEmpty()) {
+            for (String part : csv.split(",")) {
+                try {
+                    int c = Integer.parseInt(part.trim());
+                    if (!out.contains(c) && out.size() < 5) out.add(c);
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        if (out.isEmpty()) {
+            for (String key : new String[]{"accentColor", "batteryHigh",
+                    "wifiHigh", "cellularHigh", "batteryLow"}) {
+                int c = targetColor(key);
+                if (!out.contains(c) && out.size() < 5) out.add(c);
+            }
+        }
+        return out;
+    }
+
+    private void pushRecentColor(int color) {
+        java.util.List<Integer> recent = recentColors();
+        recent.remove((Integer) color);
+        recent.add(0, color);
+        while (recent.size() > 5) recent.remove(recent.size() - 1);
+        StringBuilder sb = new StringBuilder();
+        for (int c : recent) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(c);
+        }
+        prefs.edit().putString("recentColors", sb.toString()).apply();
+    }
+
+    /** Applies a colour to the selected target, records it in the
+     *  recents, refreshes previews. Accent goes through applyAccent
+     *  (full recolour); other targets rebuild in place so cases and
+     *  recents reflect the new state. Called on tap/release only. */
+    private void applyTargetColor(int color) {
+        applyTargetColor(color, true);
+    }
+
+    private void applyTargetColor(int color, boolean recordRecent) {
+        // 1.0.3 : les récentes ne bougent qu'au relâcher d'un
+        // choix spectre/Alpha ; toucher une récente l'applique
+        // sans la réordonner, et une couleur inchangée ne pousse rien.
+        if (recordRecent && color != targetColor(selectedColorKey)) {
+            pushRecentColor(color);
+        }
+        if ("accentColor".equals(selectedColorKey)) {
+            if (color == accent()) { rebuildUiPreservingScroll(); return; }
+            applyAccent(color);
+        } else {
+            prefs.edit().putInt(selectedColorKey, color).apply();
+            updatePreview();
+            rebuildUiPreservingScroll();
+        }
+    }
+
+    /** Spectre plein cadre (capture Vincent, 1.0.2) : teinte en X,
+     *  blanc en haut, couleur pleine au centre, noir en bas.
+     *  Curseur carré visible. Drag = curseur + hex seulement,
+     *  application au relâcher, annulation sans effet. */
+    private android.view.View colorSpectrum(TextView hexLabel) {
         return new android.view.View(this) {
-            private float dragHue = -1f;
+            private float dragHue = -1f, dragSat = -1f, dragVal = -1f;
+
+            private float[] currentHsv() {
+                float[] hsv = new float[3];
+                Color.colorToHSV(targetColor(selectedColorKey), hsv);
+                if (dragHue >= 0) { hsv[0] = dragHue; hsv[1] = dragSat; hsv[2] = dragVal; }
+                return hsv;
+            }
+
+            private float[] hsvAt(float fx, float fy) {
+                float sat, val;
+                if (fy < 0.5f) { sat = fy * 2f; val = 1f; }
+                else { sat = 1f; val = 1f - (fy - 0.5f) * 2f; }
+                return new float[]{Math.min(359.9f, fx * 360f), sat, val};
+            }
 
             @Override protected void onDraw(android.graphics.Canvas canvas) {
                 super.onDraw(canvas);
                 float w = getWidth(), h = getHeight();
                 if (w <= 0 || h <= 0) return;
-                float radius = h / 2f;
                 android.graphics.Paint paint = new android.graphics.Paint(
                         android.graphics.Paint.ANTI_ALIAS_FLAG);
-                int[] colors = new int[13];
-                for (int i = 0; i < 13; i++) {
-                    colors[i] = Color.HSVToColor(new float[]{
-                            i * 30f, hsv[1], hsv[2]});
+                int strips = 96;
+                float sw = w / strips;
+                for (int i = 0; i < strips; i++) {
+                    float hue = i * 360f / strips;
+                    int top = Color.HSVToColor(new float[]{hue, 0f, 1f});
+                    int mid = Color.HSVToColor(new float[]{hue, 1f, 1f});
+                    int bottom = Color.HSVToColor(new float[]{hue, 1f, 0f});
+                    paint.setShader(new android.graphics.LinearGradient(
+                            0, 0, 0, h,
+                            new int[]{top, mid, bottom},
+                            new float[]{0f, 0.5f, 1f},
+                            android.graphics.Shader.TileMode.CLAMP));
+                    canvas.drawRect(i * sw, 0, (i + 1) * sw + 1, h, paint);
                 }
-                paint.setShader(new android.graphics.LinearGradient(
-                        0, 0, w, 0, colors, null,
-                        android.graphics.Shader.TileMode.CLAMP));
-                canvas.drawRoundRect(0, 0, w, h, radius, radius, paint);
                 paint.setShader(null);
                 paint.setStyle(android.graphics.Paint.Style.STROKE);
                 paint.setStrokeWidth(dp(1));
                 paint.setColor(lightTheme() ? Color.rgb(203, 213, 225)
                         : Color.rgb(52, 64, 78));
-                canvas.drawRoundRect(dp(0.5f), dp(0.5f), w - dp(0.5f),
-                        h - dp(0.5f), radius, radius, paint);
-                float hue = dragHue >= 0 ? dragHue : hsv[0];
-                float cursorR = radius - dp(3);
-                float cx = cursorR + dp(3)
-                        + (hue / 360f) * (w - 2 * (cursorR + dp(3)));
-                paint.setStyle(android.graphics.Paint.Style.FILL);
+                canvas.drawRect(dp(0.5f), dp(0.5f), w - dp(0.5f),
+                        h - dp(0.5f), paint);
+                float[] hsv = currentHsv();
+                float cx = (hsv[0] / 360f) * w;
+                float cy = hsv[2] >= 0.999f ? (hsv[1] / 2f) * h
+                        : (0.5f + (1f - hsv[2]) / 2f) * h;
+                float r = dp(7);
+                paint.setStrokeWidth(dp(2));
                 paint.setColor(Color.WHITE);
-                canvas.drawCircle(cx, h / 2f, cursorR + dp(2.5f), paint);
-                paint.setColor(Color.HSVToColor(
-                        new float[]{hue, hsv[1], hsv[2]}));
-                canvas.drawCircle(cx, h / 2f, cursorR, paint);
+                canvas.drawRect(cx - r, cy - r, cx + r, cy + r, paint);
+                paint.setStrokeWidth(dp(1));
+                paint.setColor(Color.BLACK);
+                canvas.drawRect(cx - r - dp(1.5f), cy - r - dp(1.5f),
+                        cx + r + dp(1.5f), cy + r + dp(1.5f), paint);
             }
 
             @Override public boolean onTouchEvent(android.view.MotionEvent event) {
                 float w = getWidth(), h = getHeight();
-                float inset = h / 2f;
-                float f = clamp((event.getX() - inset)
-                        / Math.max(1f, w - 2 * inset), 0f, 1f);
+                float fx = clamp(event.getX() / Math.max(1f, w), 0f, 1f);
+                float fy = clamp(event.getY() / Math.max(1f, h), 0f, 1f);
                 switch (event.getActionMasked()) {
                     case android.view.MotionEvent.ACTION_DOWN:
                     case android.view.MotionEvent.ACTION_MOVE: {
                         if (getParent() != null) {
                             getParent().requestDisallowInterceptTouchEvent(true);
                         }
-                        // Local only: cursor + hex, nothing applied.
-                        dragHue = Math.min(359.9f, f * 360f);
+                        float[] hsv = hsvAt(fx, fy);
+                        dragHue = hsv[0]; dragSat = hsv[1]; dragVal = hsv[2];
                         int color = Color.HSVToColor(
-                                new float[]{dragHue, hsv[1], hsv[2]});
+                                Color.alpha(targetColor(selectedColorKey)), hsv);
                         hexLabel.setText(Accent.hex(color));
                         invalidate();
                         return true;
@@ -2330,11 +2560,11 @@ public class MainActivity extends Activity {
                         if (getParent() != null) {
                             getParent().requestDisallowInterceptTouchEvent(false);
                         }
-                        float hue = dragHue >= 0 ? dragHue : hsv[0];
+                        int alpha = Color.alpha(targetColor(selectedColorKey));
+                        float[] hsv = currentHsv();
                         dragHue = -1f;
-                        // Single application, outside the gesture.
-                        applyAccent(Color.HSVToColor(
-                                new float[]{hue, hsv[1], hsv[2]}));
+                        int color = Color.HSVToColor(alpha, hsv);
+                        postToUi(() -> applyTargetColor(color));
                         return true;
                     }
                     case android.view.MotionEvent.ACTION_CANCEL: {
@@ -2342,7 +2572,7 @@ public class MainActivity extends Activity {
                             getParent().requestDisallowInterceptTouchEvent(false);
                         }
                         dragHue = -1f;
-                        hexLabel.setText(Accent.hex(accent()));
+                        hexLabel.setText(Accent.hex(targetColor(selectedColorKey)));
                         invalidate();
                         return true;
                     }
@@ -2353,63 +2583,101 @@ public class MainActivity extends Activity {
         };
     }
 
-    /** Apparence page (bêta 1.5.1, simplified per Vincent): the
-     *  spectrum is the hue selector (applied once on release), then
-     *  five tappable intensity cases. The 36 hue pavés of 1.5.0
-     *  duplicated the spectrum and are gone. One tap or one
-     *  release = one application, zero rebuild during a gesture.
-     *  The battery ring and Wi-Fi/cellular arcs keep Vincent's
-     *  colours; weather follows the accent. */
-    private void buildApparence(LinearLayout card) {
-        float[] hsv = new float[3];
-        Color.colorToHSV(accent(), hsv);
-        hsv[1] = clamp(hsv[1], ACCENT_SAT_MIN, ACCENT_SAT_MAX);
-        hsv[2] = clamp(hsv[2], ACCENT_VAL_MIN, ACCENT_VAL_MAX);
+    private Button colorCase(String key, String description) {
+        Button b = new Button(this);
+        b.setText("");
+        b.setAllCaps(false);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setPadding(0, 0, 0, 0);
+        int color = targetColor(key);
+        b.setBackground(paveBg(color, key.equals(selectedColorKey)));
+        b.setContentDescription(description + " " + Accent.hex(color));
+        b.setOnClickListener(v -> {
+            selectedColorKey = key;
+            rebuildUiPreservingScroll();
+        });
+        return b;
+    }
 
+    private void buildApparence(LinearLayout outerCard) {
+        // 1.0.3 : Couleurs et Interface des réglages sont deux
+        // accordéons indépendants, visuellement séparés.
+        LinearLayout card = newBloc(outerCard, "Couleurs", "apparence");
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView title = label(L.t("Couleur d’accent"), 17, true);
+        TextView title = label("", 17, true);
         title.setPadding(0, dp(6), 0, 0);
         title.setLayoutParams(new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(title);
-        TextView hexLabel = label(Accent.hex(accent()), 16, true);
-        hexLabel.setTextColor(accentText());
+        TextView hexLabel = label(Accent.hex(targetColor(selectedColorKey)), 16, true);
+        // Alpha 0 : le libellé reste lisible pour récupérer la couleur.
+        hexLabel.setTextColor(Color.alpha(accent()) == 0
+                ? (lightTheme() ? Color.rgb(18, 24, 32) : Color.WHITE)
+                : accentText());
         hexLabel.setPadding(0, dp(6), 0, 0);
         header.addView(hexLabel);
         card.addView(header);
-        TextView hint = label(L.t("Glisse sur le spectre pour choisir la teinte, appliquée au relâcher, puis touche une case d’intensité. L’anneau batterie et les arcs Wi-Fi/réseau gardent tes couleurs."), 13, false);
+        TextView hint = label(L.t("Touche une case ci-dessous pour la sélectionner, puis choisis dans le spectre, l’Alpha ou tes dernières couleurs."),
+                13, false);
         hint.setTextColor(lightTheme() ? Color.rgb(70, 82, 96)
                 : Color.rgb(170, 180, 190));
         hint.setPadding(0, dp(2), 0, dp(10));
         card.addView(hint);
 
-        TextView teinte = label(L.t("Teinte"), 15, true);
-        teinte.setPadding(0, dp(2), 0, dp(6));
-        card.addView(teinte);
-        card.addView(accentSpectrum(hsv, hexLabel),
+        card.addView(colorSpectrum(hexLabel),
                 new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, dp(36)));
-        TextView teinteHint = label(L.t("Glisse pour choisir, la couleur s’applique au relâcher."), 12, false);
-        teinteHint.setTextColor(lightTheme() ? Color.rgb(90, 100, 112)
-                : Color.rgb(150, 160, 170));
-        teinteHint.setPadding(0, dp(4), 0, 0);
-        card.addView(teinteHint);
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(150)));
 
-        TextView intensite = label(L.t("Intensité"), 15, true);
-        intensite.setPadding(0, dp(12), 0, dp(6));
-        card.addView(intensite);
-        LinearLayout intensityRow = new LinearLayout(this);
-        intensityRow.setOrientation(LinearLayout.HORIZONTAL);
-        int nearest = 0;
-        for (int i = 1; i < ACCENT_INTENSITIES.length; i++) {
-            if (Math.abs(ACCENT_INTENSITIES[i] - hsv[1])
-                    < Math.abs(ACCENT_INTENSITIES[nearest] - hsv[1])) nearest = i;
-        }
-        for (int i = 0; i < ACCENT_INTENSITIES.length; i++) {
-            final float sat = ACCENT_INTENSITIES[i];
-            int color = Color.HSVToColor(new float[]{hsv[0], sat, hsv[2]});
+        // Alpha de la couleur sélectionnée (0 à 100 %, 0 = effacée).
+        LinearLayout alphaRow = new LinearLayout(this);
+        alphaRow.setOrientation(LinearLayout.HORIZONTAL);
+        alphaRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        alphaRow.setPadding(0, dp(10), 0, 0);
+        TextView alphaLabel = label("Alpha", 15, true);
+        alphaLabel.setPadding(0, 0, dp(10), 0);
+        alphaRow.addView(alphaLabel);
+        SeekBar alphaBar = new SeekBar(this);
+        alphaBar.setMax(100);
+        int alphaPct = Math.round(Color.alpha(targetColor(selectedColorKey))
+                * 100f / 255f);
+        alphaBar.setProgress(Math.max(0, Math.min(100, alphaPct)));
+        alphaBar.setProgressTintList(ColorStateList.valueOf(accent()));
+        alphaBar.setThumbTintList(ColorStateList.valueOf(accent()));
+        alphaBar.setProgressBackgroundTintList(
+                ColorStateList.valueOf(Color.rgb(51, 65, 80)));
+        alphaBar.setLayoutParams(new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView alphaValue = label(alphaPct + " %", 14, true);
+        alphaValue.setPadding(dp(10), 0, 0, 0);
+        alphaBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress,
+                                                    boolean fromUser) {
+                alphaValue.setText(progress + " %");
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {
+                int alpha = Math.round(bar.getProgress() * 255f / 100f);
+                int color = Accent.withAlpha(targetColor(selectedColorKey), alpha);
+                postToUi(() -> applyTargetColor(color));
+            }
+        });
+        alphaRow.addView(alphaBar);
+        alphaRow.addView(alphaValue);
+        card.addView(alphaRow);
+
+        // 5 dernières couleurs utilisées.
+        TextView recentTitle = label(L.t("Dernières couleurs"), 15, true);
+        recentTitle.setPadding(0, dp(12), 0, dp(6));
+        card.addView(recentTitle);
+        LinearLayout recentRow = new LinearLayout(this);
+        recentRow.setOrientation(LinearLayout.HORIZONTAL);
+        java.util.List<Integer> recent = recentColors();
+        for (int i = 0; i < 5; i++) {
             Button b = new Button(this);
             b.setText("");
             b.setAllCaps(false);
@@ -2418,36 +2686,133 @@ public class MainActivity extends Activity {
             b.setMinHeight(0);
             b.setMinimumHeight(0);
             b.setPadding(0, 0, 0, 0);
-            b.setBackground(paveBg(color, i == nearest));
-            b.setContentDescription(L.t("Intensité ") + Math.round(sat * 100) + " % "
-                    + Accent.hex(color));
-            b.setOnClickListener(v -> applyAccent(
-                    Color.HSVToColor(new float[]{hsv[0], sat, hsv[2]})));
             LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
-                    0, dp(36), 1f);
-            bp.setMargins(dp(2), dp(2), dp(2), dp(2));
+                    0, dp(44), 1f);
+            bp.setMargins(dp(3), dp(2), dp(3), dp(2));
             b.setLayoutParams(bp);
-            intensityRow.addView(b);
+            if (i < recent.size()) {
+                final int color = recent.get(i);
+                b.setBackground(paveBg(color,
+                        color == targetColor(selectedColorKey)));
+                b.setContentDescription(Accent.hex(color));
+                b.setOnClickListener(v -> applyTargetColor(color, false));
+            } else {
+                GradientDrawable empty = new GradientDrawable();
+                empty.setColor(lightTheme() ? Color.rgb(233, 238, 244)
+                        : Color.rgb(28, 36, 46));
+                empty.setCornerRadius(dp(9));
+                b.setBackground(empty);
+                b.setEnabled(false);
+            }
+            recentRow.addView(b);
         }
-        card.addView(intensityRow);
+        card.addView(recentRow);
 
-        // Couleurs du Monocle (1.9.2, déplacées depuis Monocle) :
-        // Apparence est le lieu unique des couleurs — accent ci-dessus,
-        // anneau batterie et arcs Wi-Fi/réseau ici. Mêmes prefs.
-        LinearLayout couleursBloc = newBloc(card, "Couleurs du Monocle", "island");
-        TextView colorHint = label(
-                L.t("Active le dégradé pour une couleur qui évolue avec le niveau (bas → milieu → haut), ou désactive-le pour une couleur unique (celle du haut)."),
-                13, false);
-        colorHint.setTextColor(lightTheme() ? Color.rgb(70, 82, 96) : Color.rgb(170, 180, 190));
-        couleursBloc.addView(colorHint);
-        addColorSection(couleursBloc, L.t("Batterie"), "battery");
-        addColorSection(couleursBloc, "Wi-Fi", "wifi");
-        addColorSection(couleursBloc, L.t("Réseau"), "cellular");
+        // Cibles (1.0.2) : Accent d'abord, puis les libellés
+        // Low / Medium / High (ils ne concernent que les lignes
+        // suivantes), texte gradient au-dessus de Batterie, ticker
+        // gradient en face de l'intitulé, au-dessus des cases.
+        LinearLayout accentRow = new LinearLayout(this);
+        accentRow.setOrientation(LinearLayout.HORIZONTAL);
+        accentRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        accentRow.setPadding(0, dp(14), 0, dp(4));
+        TextView accentLabel = label(L.t("Accent"), 15, true);
+        accentLabel.setPadding(0, 0, dp(6), 0);
+        accentLabel.setLayoutParams(new LinearLayout.LayoutParams(dp(104),
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        accentRow.addView(accentLabel);
+        Button accentCase = colorCase("accentColor", L.t("Accent"));
+        LinearLayout.LayoutParams accentParams = new LinearLayout.LayoutParams(
+                0, dp(48), 1f);
+        accentParams.setMargins(dp(3), dp(2), dp(3), dp(2));
+        accentCase.setLayoutParams(accentParams);
+        accentRow.addView(accentCase);
+        for (int i = 0; i < 2; i++) {
+            android.view.View empty = new android.view.View(this);
+            empty.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, dp(48), 1f));
+            accentRow.addView(empty);
+        }
+        card.addView(accentRow);
 
-        // Interface bloc (P5): theme + interface zoom, formerly the
-        // homepage-only disc and a slider under Exceptions. The date
-        // frame now always follows the accent (P2), no exception left.
-        LinearLayout interfaceBloc = newBloc(card, "Interface des réglages", "apparence");
+        TextView gradientHint = label(
+                L.t("Gradient désactivé : la couleur High s’applique à tous les niveaux."),
+                12, false);
+        gradientHint.setTextColor(lightTheme() ? Color.rgb(90, 100, 112)
+                : Color.rgb(150, 160, 170));
+        gradientHint.setPadding(0, dp(10), 0, dp(2));
+        card.addView(gradientHint);
+
+        LinearLayout colHeader = new LinearLayout(this);
+        colHeader.setOrientation(LinearLayout.HORIZONTAL);
+        colHeader.setPadding(0, dp(10), 0, dp(2));
+        TextView spacer = label("", 12, true);
+        spacer.setLayoutParams(new LinearLayout.LayoutParams(dp(104),
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        colHeader.addView(spacer);
+        for (String col : new String[]{"Low", "Medium", "High"}) {
+            TextView colLabel = label(col, 12, true);
+            colLabel.setGravity(android.view.Gravity.CENTER);
+            colLabel.setSingleLine(true);
+            colLabel.setPadding(0, 0, 0, 0);
+            colLabel.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            colHeader.addView(colLabel);
+        }
+        card.addView(colHeader);
+
+        String[][] rows = {
+                {L.t("Batterie"), "battery"},
+                {"Wi-Fi", "wifi"},
+                {L.t("Réseau mobile"), "cellular"},
+        };
+        for (String[] rowDef : rows) {
+            // Intitulé + ticker gradient en face, au-dessus des cases.
+            LinearLayout headRow = new LinearLayout(this);
+            headRow.setOrientation(LinearLayout.HORIZONTAL);
+            headRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            headRow.setPadding(0, dp(10), 0, 0);
+            TextView rowLabel = label(rowDef[0], 15, true);
+            rowLabel.setSingleLine(true);
+            rowLabel.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            headRow.addView(rowLabel);
+            TextView gradientLabel = label(L.t("Gradient"), 13, false);
+            gradientLabel.setPadding(0, 0, dp(8), 0);
+            headRow.addView(gradientLabel);
+            Switch gradient = new Switch(this);
+            gradient.setText("");
+            gradient.setChecked(Prefs.boolValue(prefs,
+                    rowDef[1] + "Gradient", true));
+            styleSwitch(gradient);
+            gradient.setContentDescription(rowDef[0] + " "
+                    + L.t("Gradient"));
+            gradient.setOnCheckedChangeListener((button, checked) -> {
+                prefs.edit().putBoolean(rowDef[1] + "Gradient", checked)
+                        .apply();
+                updatePreview();
+            });
+            headRow.addView(gradient);
+            card.addView(headRow);
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(104), dp(2), 0, dp(4));
+            for (String suffix : new String[]{"Low", "Mid", "High"}) {
+                Button b = colorCase(rowDef[1] + suffix,
+                        rowDef[0] + " " + suffix);
+                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
+                        0, dp(48), 1f);
+                bp.setMargins(dp(3), dp(2), dp(3), dp(2));
+                b.setLayoutParams(bp);
+                row.addView(b);
+            }
+            card.addView(row);
+        }
+
+        // Interface bloc : theme + interface zoom.
+        LinearLayout interfaceBloc = newBloc(outerCard, "Interface des réglages", "apparence");
         LinearLayout themeRow = new LinearLayout(this);
         themeRow.setOrientation(LinearLayout.HORIZONTAL);
         themeRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -2463,9 +2828,6 @@ public class MainActivity extends Activity {
         themeHint.setPadding(0, dp(4), 0, 0);
         interfaceBloc.addView(themeHint);
 
-        // 85-110 %, 0.1 steps, tappable value; applied on release /
-        // dialog OK by recreating the activity at the new density,
-        // same section, scroll restored.
         LinearLayout zoomCase = buildSlider(L.t("Zoom de l’interface"), "uiZoom",
                 850, 1100, 925, " %", false, this::applyUiZoom,
                 L.t("Réglages seuls, aperçus compris · Monocle/Board inchangés"));
@@ -3023,95 +3385,6 @@ public class MainActivity extends Activity {
         valueLabel.setContentDescription(L.t("Modifier la valeur : ") + text);
         valueLabel.setOnClickListener(editValue);
         return box;
-    }
-
-    private static final int[] PALETTE = {
-            Color.rgb(248,113,113), Color.rgb(251,146,60), Color.rgb(251,191,36),
-            Color.rgb(163,230,53), Color.rgb(74,222,128), Color.rgb(57,208,196),
-            Color.rgb(125,211,252), Color.rgb(96,165,250), Color.rgb(167,139,250),
-            Color.rgb(244,114,182), Color.WHITE, Color.rgb(148,163,184)
-    };
-
-    private void addColorSection(LinearLayout root, String title, String prefix) {
-        root.addView(label(title, 16, true));
-        addSwitch(root, L.t("Dégradé selon le niveau"), prefix + "Gradient", true);
-        addColorRow(root, L.t("Bas"), prefix + "Low");
-        addColorRow(root, L.t("Milieu"), prefix + "Mid");
-        addColorRow(root, L.t("Haut / couleur unique"), prefix + "High");
-    }
-
-    // Compact colour row (bêta 1.5.6, Vincent): no preview square
-    // above the palette any more, the selected square itself grows
-    // and wears an accent ring. Label and palette keep full width.
-    private void addColorRow(LinearLayout root, String text, String key) {
-        TextView tv = label(text, 13, false);
-        tv.setPadding(0, dp(6), 0, 0);
-        root.addView(tv);
-        int def = key.endsWith("Low") ? Color.rgb(248,113,113)
-                : key.endsWith("Mid") ? Color.rgb(251,191,36)
-                : key.startsWith("wifi") ? Color.rgb(125,211,252)
-                : key.startsWith("cellular") ? Color.rgb(167,243,208)
-                : Color.rgb(74,222,128);
-        final int[] current = {Prefs.intValue(prefs, key, def)};
-
-        LinearLayout palette = new LinearLayout(this);
-        palette.setOrientation(LinearLayout.HORIZONTAL);
-        palette.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        palette.setMinimumHeight(dp(36));
-        final java.util.List<Button> buttons = new java.util.ArrayList<>();
-        Runnable refreshSelection = () -> {
-            for (int i = 0; i < buttons.size(); i++) {
-                stylePaletteButton(buttons.get(i), PALETTE[i], PALETTE[i] == current[0]);
-            }
-        };
-        for (int color : PALETTE) {
-            Button b = new Button(this);
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(26), 1f);
-            bp.setMargins(dp(1), 0, dp(1), 0);
-            b.setLayoutParams(bp);
-            b.setMinWidth(0);
-            b.setMinimumWidth(0);
-            b.setPadding(0, 0, 0, 0);
-            b.setOnClickListener(v -> {
-                prefs.edit().putInt(key, color).apply();
-                current[0] = color;
-                refreshSelection.run();
-                updatePreview();
-            });
-            buttons.add(b);
-            palette.addView(b);
-        }
-        refreshSelection.run();
-        root.addView(palette);
-    }
-
-    private void stylePaletteButton(Button b, int color, boolean selected) {
-        if (selected) {
-            // Accent ring around the colour itself, readable on both
-            // themes and on every palette colour, white included.
-            GradientDrawable ring = new GradientDrawable();
-            ring.setColor(accent());
-            ring.setCornerRadius(dp(11));
-            GradientDrawable inner = new GradientDrawable();
-            inner.setColor(color);
-            inner.setCornerRadius(dp(8));
-            android.graphics.drawable.LayerDrawable layers =
-                    new android.graphics.drawable.LayerDrawable(
-                            new android.graphics.drawable.Drawable[]{ring, inner});
-            layers.setLayerInset(1, dp(3), dp(3), dp(3), dp(3));
-            b.setBackground(layers);
-        } else {
-            GradientDrawable swatchBg = new GradientDrawable();
-            swatchBg.setColor(color);
-            swatchBg.setCornerRadius(dp(9));
-            b.setBackground(swatchBg);
-        }
-        LinearLayout.LayoutParams bp = (LinearLayout.LayoutParams) b.getLayoutParams();
-        if (bp != null) {
-            bp.height = dp(selected ? 34 : 26);
-            b.setLayoutParams(bp);
-        }
-        b.setScaleX(selected ? 1.12f : 1f);
     }
 
     private static final String[] ELEMENT_NAMES = {"Wi-Fi", "Réseau", "Heure", "Batterie",

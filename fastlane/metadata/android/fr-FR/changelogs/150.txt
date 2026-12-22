@@ -1,0 +1,1 @@
+Cases d’accueil égales, sections Monocle plus claires, cinq villes météo permutables au tap, et sélecteur de couleurs unifié avec spectre, alpha et couleurs récentes.

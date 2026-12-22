@@ -47,8 +47,12 @@ final class Prefs {
             case "itemSpacingBaseDp": min = 0f; max = 20f; break;
             case "geoCy": min = -100f; max = 10000f; break;
             case "geoR": min = 0f; max = 1000f; break;
-            case "weatherLat": min = -90f; max = 90f; break;
-            case "weatherLon": min = -180f; max = 180f; break;
+            case "weatherLat": case "weatherCityLat1": case "weatherCityLat2":
+            case "weatherCityLat3": case "weatherCityLat4":
+            case "weatherCityLat5": min = -90f; max = 90f; break;
+            case "weatherLon": case "weatherCityLon1": case "weatherCityLon2":
+            case "weatherCityLon3": case "weatherCityLon4":
+            case "weatherCityLon5": min = -180f; max = 180f; break;
             case "briefAlpha":
             case "briefCorner":
             case "briefPositionPct":
@@ -88,6 +92,8 @@ final class Prefs {
             case "qsTileAction": min = 0; max = 2; break;
             case "language": min = 0; max = 2; break;
             case "weatherIntervalMin": min = 1; max = 1440; break;
+            case "weatherClickAction": min = 0; max = 1; break;
+            case "weatherCityActive": min = 0; max = 4; break;
             case "weatherCode":
             case "weather_code": min = -10; max = 200; break;
             case "uiZoomScrollY": min = 0; max = 10000000; break;
@@ -209,6 +215,12 @@ final class Prefs {
             case "briefMargin": min = 0f; max = 30f; break;
             case "animSpeed": min = 25f; max = 250f; break;
             case "itemSpacingBaseDp": min = 0f; max = 20f; break;
+            case "weatherCityLat1": case "weatherCityLat2":
+            case "weatherCityLat3": case "weatherCityLat4":
+            case "weatherCityLat5": min = -90f; max = 90f; break;
+            case "weatherCityLon1": case "weatherCityLon2":
+            case "weatherCityLon3": case "weatherCityLon4":
+            case "weatherCityLon5": min = -180f; max = 180f; break;
             case "briefAlpha": case "briefCorner": case "briefPositionPct":
             case "islandAlpha": case "islandCorner": case "haloPct":
             case "ringReliefPct": case "itemSpacingPct": case "animBounce":
@@ -229,6 +241,8 @@ final class Prefs {
             case "qsTileAction": min = 0; max = 2; break;
             case "language": min = 0; max = 2; break;
             case "weatherIntervalMin": min = 1; max = 1440; break;
+            case "weatherClickAction": min = 0; max = 1; break;
+            case "weatherCityActive": min = 0; max = 4; break;
             default:
                 if (key.startsWith("briefRowOf")) { min = 0; max = 2; }
                 else if (key.startsWith("briefRow") && key.endsWith("Count")) {
