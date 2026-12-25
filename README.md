@@ -110,6 +110,10 @@ button. Refusing one only blocks the related feature:
 Android 8.0 (API 26) minimum. Designed for centred front-camera
 screens; geometry is calibratable in the settings.
 
+**Updates with Obtainium.** Install [Obtainium](https://obtainium.imranr.dev/), tap the badge below (or Add App and paste this repository URL), and new signed releases will be offered as updates, straight from GitHub. No store, no account.
+
+[![Add to Obtainium](https://img.shields.io/badge/Add_to_Obtainium-6750A3?style=for-the-badge)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/guyllheaume/MonOrb)
+
 ## Settings
 
 Monocle (items, shape, animations, calibration), Board (items,

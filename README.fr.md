@@ -110,6 +110,10 @@ concernée :
 Android 8.0 (API 26) minimum. Pensé pour les écrans à caméra
 frontale centrée ; la géométrie est calibrable dans les réglages.
 
+**Mises à jour avec Obtainium.** Installe [Obtainium](https://obtainium.imranr.dev/), touche le badge ci-dessous (ou Ajouter une appli et colle l'adresse de ce dépôt), et les nouvelles versions signées te seront proposées en mise à jour, directement depuis GitHub. Sans store ni compte.
+
+[![Add to Obtainium](https://img.shields.io/badge/Add_to_Obtainium-6750A3?style=for-the-badge)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/guyllheaume/MonOrb)
+
 ## Réglages
 
 Monocle (éléments, forme, animations, calibrage), Board (éléments,
