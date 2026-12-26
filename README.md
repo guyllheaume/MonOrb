@@ -2,7 +2,7 @@
 
 <p align="center"><img src="docs/logo.png" width="180" alt="MonOrb logo"></p>
 
-**The living lens of your phone, hanging on its camera.**
+**Your status bar, upgraded.**
 
 [Version française](README.fr.md)
 
@@ -11,7 +11,7 @@ MonOrb shows a permanent capsule around the front camera — the
 apps. No Dynamic Island copy, no notification access: only the
 information you choose, always within sight and thumb reach.
 
-> Status: 1.0.3 public release, tested daily on a Samsung
+> Status: 1.1.7 public release, tested daily on a Samsung
 > Galaxy S25. Download the APK from the Releases page.
 
 <p align="center">
