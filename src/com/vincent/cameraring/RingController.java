@@ -163,6 +163,10 @@ public class RingController {
     static boolean orbitalStyle(SharedPreferences prefs) {
         return Prefs.intValue(prefs, "briefStyle", 0) == 1;
     }
+    static boolean scrollingStyle(SharedPreferences prefs) {
+        return Prefs.intValue(prefs, "briefStyle", 0) == 2;
+    }
+    private ScrollingBoardView scrollingView;
     // 9 Orbital places by default: Batterie, Météo, Son, Favorites,
     // Torche, Ne pas déranger, RDV, Heure (top filament), Date
     // (bottom filament, id 4). Heritage has the same 9 items since
@@ -1343,6 +1347,8 @@ public class RingController {
         ringView.waistOn = Prefs.boolValue(prefs, "waistOn", true);
         ringView.symmetricMonocle = Prefs.boolValue(prefs, "symmetricMonocle", false);
         ringView.showRing = Prefs.boolValue(prefs, "showRing", true);
+        ringView.ringDrainDirection = Prefs.intValue(prefs,
+                "ringDrainDirection", 1);
         ringView.monocleAnim = Prefs.boolValue(prefs, "monocleAnim", true);
         ringView.ringAnim = Prefs.boolValue(prefs, "ringAnim", true);
         ringView.monocleAnimMs = Math.round(Prefs.floatValue(prefs, "monocleAnimMs", 1200f));
@@ -1350,12 +1356,14 @@ public class RingController {
         ringView.pulsePeriodMs = Math.round(
                 Prefs.floatValue(prefs, "pulsePeriodSec", 5.2f) * 1000f);
         ringView.animFps = Prefs.animFpsValue(prefs);
+        ringView.itemOutline = Prefs.boolValue(prefs, "itemOutline", false);
+        ringView.haloIntensity = 0f;
         ringView.islandAlpha = Math.max(0, Math.min(255,
                 Math.round(Prefs.floatValue(prefs, "islandAlpha", 65f) * 2.55f)));
         ringView.islandCorner = Prefs.floatValue(prefs, "islandCorner", 76f);
         ringView.itemSpacingPct = RingView.itemSpacingPct(prefs);
         ringView.edgeMargin = Prefs.floatValue(prefs, "edgeMargin", 8.5f);
-        ringView.haloPct = Prefs.floatValue(prefs, "haloPct", 70f);
+        ringView.haloPct = 0f;
         ringView.ringReliefPct = Prefs.floatValue(prefs, "ringReliefPct", 40f);
         ringView.batteryGradient = Prefs.boolValue(prefs, "batteryGradient", true);
         ringView.wifiGradient = Prefs.boolValue(prefs, "wifiGradient", true);
@@ -2522,6 +2530,7 @@ public class RingController {
         setTextIfChanged(panelDateValue, date.value);
         setTextIfChanged(panelDateFull, date.sub);
         if (orbitalShown) refreshOrbitalItems();
+        if (scrollingStyle(prefs) && panelVisible) refreshScrollingItems();
         // No unconditional icon invalidates (1.9.6): sound follows
         // the ringer broadcast refresh, weather/battery icons run
         // their own animation chains while the Board is open.
@@ -2566,6 +2575,7 @@ public class RingController {
 
     private void buildBriefSlots(SharedPreferences prefs) {
         if (orbitalStyle(prefs)) { buildOrbitalSlots(prefs); return; }
+        if (scrollingStyle(prefs)) { buildScrollingSlots(prefs); return; }
         hideOrbitalWindows(false);
         float density = ctx.getResources().getDisplayMetrics().density;
         int spacing = Math.round(Prefs.floatValue(prefs, "briefSpacing", 3f) * briefChromeFactor() * density);
@@ -2599,6 +2609,131 @@ public class RingController {
         panel.addView(briefSliderRow);
     }
 
+
+    /** Défilant prototype (1.2.0): scrolling planets in the
+     *  Heritage panel window. Items follow the Orbital slots. */
+    private void buildScrollingSlots(SharedPreferences prefs) {
+        hideOrbitalWindows(false);
+        panel.removeAllViews();
+        if (scrollingView == null) {
+            scrollingView = new ScrollingBoardView(ctx);
+            scrollingView.setListener(new ScrollingBoardView.Listener(){
+                @Override public void onItem(int id){
+                    try { onOrbitalItem(id); } catch (Throwable ignored) {}
+                    refreshScrollingItems();
+                }
+                @Override public void onBrightness(float fraction){
+                    try {
+                        writeBrightnessLevel(Math.max(1, Math.min(255, Math.round(1+fraction*254f))));
+                    } catch (Throwable ignored) {}
+                }
+            });
+        }
+        float density = ctx.getResources().getDisplayMetrics().density;
+        panel.addView(scrollingView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(430 * density)));
+        refreshScrollingItems();
+    }
+
+    /** Défilant order (1.2.5): own neighbour order + eye state,
+     *  CSV prefs, initialised from the Orbital slots so the
+     *  current picture is preserved. Loop: only who sits next
+     *  to whom matters. */
+    static int[] scrollingOrder(SharedPreferences prefs) {
+        int[] order = new int[ORBITAL_IDS.length];
+        java.util.Arrays.fill(order, -1);
+        String csv = Prefs.stringValue(prefs, "scrollingOrder", null);
+        if (csv == null) {
+            int[] slots = orbitalSlots(prefs);
+            boolean[] show = orbitalSlotShow(prefs);
+            int i = 0;
+            for (int s = 0; s < slots.length; s++) {
+                if (slots[s] >= 0) { order[i] = slots[s]; i++; }
+            }
+            for (int id : ORBITAL_IDS) {
+                boolean seen = false;
+                for (int o : order) if (o == id) seen = true;
+                if (!seen && i < order.length) { order[i] = id; i++; }
+            }
+            boolean[] nextShow = new boolean[order.length];
+            for (int k = 0; k < order.length; k++) {
+                nextShow[k] = true;
+                for (int s = 0; s < slots.length; s++) {
+                    if (slots[s] == order[k]) nextShow[k] = show[s];
+                }
+            }
+            saveScrolling(prefs, order, nextShow);
+            return order;
+        }
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        String[] parts = csv.split(",");
+        int i = 0;
+        for (String part : parts) {
+            if (i >= order.length) break;
+            try {
+                int id = Integer.parseInt(part.trim());
+                boolean known = false;
+                for (int k : ORBITAL_IDS) if (k == id) known = true;
+                if (known && seen.add(id)) { order[i] = id; i++; }
+            } catch (Exception ignored) {}
+        }
+        for (int id : ORBITAL_IDS) {
+            if (!seen.contains(id) && i < order.length) {
+                order[i] = id; i++;
+            }
+        }
+        return order;
+    }
+
+    static boolean[] scrollingShow(SharedPreferences prefs) {
+        scrollingOrder(prefs);
+        boolean[] show = new boolean[ORBITAL_IDS.length];
+        java.util.Arrays.fill(show, true);
+        String csv = Prefs.stringValue(prefs, "scrollingShow", null);
+        if (csv != null) {
+            String[] parts = csv.split(",");
+            for (int i = 0; i < Math.min(show.length, parts.length); i++) {
+                show[i] = !"0".equals(parts[i].trim());
+            }
+        }
+        return show;
+    }
+
+    static void saveScrolling(SharedPreferences prefs, int[] order,
+            boolean[] show) {
+        StringBuilder orderCsv = new StringBuilder();
+        StringBuilder showCsv = new StringBuilder();
+        for (int i = 0; i < ORBITAL_IDS.length; i++) {
+            if (i > 0) { orderCsv.append(','); showCsv.append(','); }
+            orderCsv.append(i < order.length ? order[i] : -1);
+            showCsv.append(i < show.length && !show[i] ? '0' : '1');
+        }
+        prefs.edit().putString("scrollingOrder", orderCsv.toString())
+                .putString("scrollingShow", showCsv.toString()).apply();
+    }
+
+    private void refreshScrollingItems() {
+        if (scrollingView == null) return;
+        try {
+            int[] slots = scrollingOrder(prefs);
+            boolean[] slotShow = scrollingShow(prefs);
+            BoardItems.Source source = boardSource();
+            java.util.List<BoardItems.Item> items = new java.util.ArrayList<>();
+            for (int i = 0; i < slots.length; i++) {
+                if (slots[i] >= 0 && slotShow[i]) {
+                    items.add(BoardItems.item(slots[i], source, true));
+                }
+            }
+            scrollingView.setItems(items);
+            scrollingView.setAccent(accent);
+            scrollingView.setWeather(Prefs.intValue(prefs, "weatherCode", 3),
+                    Prefs.boolValue(prefs, "weatherDay", true));
+            scrollingView.setRingerMode(ringView != null ? ringView.ringerMode : 2);
+            scrollingView.setShowBrightness(Prefs.boolValue(prefs, "briefBrightnessSlider", true));
+            scrollingView.setMirrorSide(Prefs.boolValue(prefs, "scrollingMirror", false));
+            try { scrollingView.setBrightness(Math.max(0f,Math.min(1f,(Settings.System.getInt(ctx.getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,128)-1)/254f))); } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
+    }
 
     /** Orbital B (1.8.0): fixed 9-place geometry in separate
      *  windows; the Heritage panel window stays hidden. Explicit
@@ -3274,10 +3409,10 @@ public class RingController {
         int maxY = screenHeight - panel.getMeasuredHeight() - Math.round(10 * density);
         if (panelParams.y > maxY) panelParams.y = Math.max(Math.round(36 * density), maxY);
         if (ringView != null) ringView.invalidate();
-        panel.setBackground(briefBackground(prefs, density));
+        panel.setBackground(scrollingStyle(prefs) ? null : briefBackground(prefs, density));
         int briefPad = Math.round(Prefs.floatValue(prefs, "briefMargin", 14f)
                 * briefChromeFactor() * density);
-        panel.setPadding(briefPad, briefPad, briefPad, briefPad);
+        if (scrollingStyle(prefs)) panel.setPadding(0,0,0,0); else panel.setPadding(briefPad, briefPad, briefPad, briefPad);
         panelParams.width = panelW;
         if (!updateWindow(panel, panelParams)) {
             panelVisible = false;
@@ -3582,7 +3717,20 @@ public class RingController {
                 : Math.round(screenWidth * Prefs.floatValue(prefs, "panelWidthPct", 91f) / 100f);
         int panelLeft = (screenWidth - panelW) / 2;
         int centreX, centreY;
-        if (orbitalStyle(prefs) && orbitalW > 0) {
+        if (scrollingStyle(prefs)) {
+            // Gear at the centre of the Défilant system (1.2.6):
+            // ellipse centre inside the panel, mirrored with
+            // the main-planet side.
+            int panelH = panel != null && panel.getMeasuredHeight() > 0
+                    ? panel.getMeasuredHeight()
+                    : panel != null ? panel.getHeight() : 0;
+            float cxFrac = scrollingView != null
+                    ? scrollingView.centreXFrac()
+                    : (Prefs.boolValue(prefs, "scrollingMirror", false)
+                            ? 0.40f : 0.60f);
+            centreX = panelLeft + Math.round(panelW * cxFrac);
+            centreY = panelParams.y + Math.round(panelH * 0.50f);
+        } else if (orbitalStyle(prefs) && orbitalW > 0) {
             // Gear at the orb's south pole, straddling it, no option.
             centreX = orbitalLeft + orbitalW / 2;
             centreY = orbitalTop + Math.round(

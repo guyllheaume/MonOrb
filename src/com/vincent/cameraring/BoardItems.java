@@ -403,24 +403,26 @@ final class BoardItems {
                     drawWeatherStatic(canvas, paint, cx, cy, u, style, state);
                 }
                 break;
-            case 6: { // rendez-vous
-                if (style == Style.ORBITAL) {
-                    paint.setStyle(Paint.Style.FILL);
-                    float cell = u * 0.42f;
-                    for (int row = 0; row < 3; row++) {
-                        for (int col = 0; col < 3; col++) {
-                            paint.setColor(row == 0 && col == 1 ? Color.WHITE : accent);
-                            float x = cx + (col - 1) * cell * 1.25f;
-                            float y = cy + (row - 1) * cell * 1.25f;
-                            canvas.drawRoundRect(x - cell / 2, y - cell / 2, x + cell / 2, y + cell / 2,
-                                    cell * 0.25f, cell * 0.25f, paint);
-                        }
-                    }
-                } else if (style == Style.HERITAGE) {
-                    drawDot(canvas, paint, cx, cy, u, accent);
-                } else {
-                    drawDot(canvas, paint, cx, cy, u * 0.275f, accent);
-                }
+            case 6: { // rendez-vous: pushpin/thumbtack (1.2.3)
+                // Wide flattened head, fine long point. NOT a GPS marker.
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(accent);
+                android.graphics.Path pin = new android.graphics.Path();
+                // head (flattened ellipse)
+                canvas.drawOval(cx-u*0.85f, cy-u*0.95f, cx+u*0.85f, cy-u*0.15f, paint);
+                // neck + fine long point
+                pin.moveTo(cx-u*0.55f, cy-u*0.28f);
+                pin.lineTo(cx+u*0.55f, cy-u*0.28f);
+                pin.lineTo(cx+u*0.16f, cy+u*0.18f);
+                pin.lineTo(cx+u*0.10f, cy+u*0.18f);
+                pin.lineTo(cx, cy+u*1.05f);
+                pin.lineTo(cx-u*0.10f, cy+u*0.18f);
+                pin.lineTo(cx-u*0.16f, cy+u*0.18f);
+                pin.close();
+                canvas.drawPath(pin, paint);
+                // reserve highlight on head
+                paint.setColor(Color.argb(90,255,255,255));
+                canvas.drawOval(cx-u*0.48f, cy-u*0.88f, cx+u*0.48f, cy-u*0.42f, paint);
                 break;
             }
             case 1: // battery
@@ -444,20 +446,21 @@ final class BoardItems {
                     drawDot(canvas, paint, cx, cy, u * 0.4f, accent);
                 }
                 break;
-            case 8: { // favorites grid, one accent square
-                float offset = style == Style.ORBITAL ? -0.85f : style == Style.PREVIEW ? -0.65f : -0.70f;
-                float step = style == Style.ORBITAL ? 0.97f : style == Style.PREVIEW ? 0.75f : 0.78f;
-                float size = style == Style.ORBITAL ? 0.73f : style == Style.PREVIEW ? 0.55f : 0.62f;
-                float rad = style == Style.ORBITAL ? 0.20f : style == Style.PREVIEW ? 0.15f : 0.14f;
+            case 8: { // favorites: filled star (1.2.3)
                 paint.setStyle(Paint.Style.FILL);
-                for (int i = 0; i < 2; i++) {
-                    for (int j = 0; j < 2; j++) {
-                        paint.setColor(i == 0 && j == 1 ? accent : Color.WHITE);
-                        float x = cx + (offset + j * step) * u;
-                        float y = cy + (offset + i * step) * u;
-                        canvas.drawRoundRect(x, y, x + size * u, y + size * u, rad * u, rad * u, paint);
-                    }
+                paint.setColor(accent);
+                android.graphics.Path star = new android.graphics.Path();
+                for (int i=0;i<10;i++){
+                    double ang=-Math.PI/2 + i*Math.PI/5;
+                    float rad=(i%2==0? u*0.98f : u*0.42f);
+                    float x=cx+(float)Math.cos(ang)*rad;
+                    float y=cy+(float)Math.sin(ang)*rad;
+                    if(i==0) star.moveTo(x,y); else star.lineTo(x,y);
                 }
+                star.close();
+                canvas.drawPath(star, paint);
+                paint.setColor(Color.WHITE);
+                canvas.drawCircle(cx, cy-u*0.08f, u*0.13f, paint);
                 break;
             }
             case 9: // torch

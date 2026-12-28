@@ -43,7 +43,7 @@ final class SettingsTransfer {
             "cellularGradient", "keepFullscreen", "brightnessSlider",
             "briefBrightnessSlider", "closeOutside", "avatarShow",
             "avatarAnim", "qsTileEnabled", "briefRowsV2",
-            "avatarClickV16", "animFpsV2");
+            "avatarClickV16", "animFpsV2", "scrollingMirror");
     private static final Set<String> FLOAT_KEYS = set(
             "uiZoom", "panelWidthPct", "avatarSize", "thickness",
             "monocleAnimMs", "ringAnimMs", "pulsePeriodSec",
@@ -62,11 +62,13 @@ final class SettingsTransfer {
             "batteryHigh", "wifiLow", "wifiMid", "wifiHigh",
             "cellularLow", "cellularMid", "cellularHigh", "appTheme",
             "animFps", "avatarClick", "avatarPos", "briefStyle", "qsTileAction",
+            "ringDrainDirection",
             "weatherIntervalMin", "language", "weatherClickAction",
             "weatherCityActive");
     private static final Set<String> STRING_KEYS = set(
             "favoriteApps", "avatarApp", "orbitalSlots",
-            "orbitalSlotShow", "recentColors",
+            "orbitalSlotShow", "scrollingOrder", "scrollingShow",
+            "recentColors",
             "weatherCityName1", "weatherCityName2", "weatherCityName3",
             "weatherCityName4", "weatherCityName5");
 

@@ -84,7 +84,8 @@ final class Prefs {
         if (key == null) return def;
         int min = Integer.MIN_VALUE, max = Integer.MAX_VALUE;
         switch (key) {
-            case "briefStyle": min = 0; max = 1; break;
+            case "briefStyle": min = 0; max = 2; break;
+            case "ringDrainDirection": min = 0; max = 2; break;
             case "animFps": min = 0; max = 2; break;
             case "appTheme": min = 0; max = 2; break;
             case "avatarClick": min = 0; max = 3; break;
@@ -233,7 +234,8 @@ final class Prefs {
     static int sanitizeInt(String key, int value) {
         int min = Integer.MIN_VALUE, max = Integer.MAX_VALUE;
         switch (key) {
-            case "briefStyle": min = 0; max = 1; break;
+            case "briefStyle": min = 0; max = 2; break;
+            case "ringDrainDirection": min = 0; max = 2; break;
             case "animFps": min = 0; max = 2; break;
             case "appTheme": min = 0; max = 2; break;
             case "avatarClick": min = 0; max = 3; break;

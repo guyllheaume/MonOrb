@@ -70,8 +70,17 @@ public class RingView extends View {
     public boolean preview = false;
     public boolean showIsland = true;
     public boolean waistOn = true; // taille de guêpe (1.7.12)
-    public boolean symmetricMonocle = false; // fond symétrique (1.7.23)
+    public boolean symmetricMonocle = false;
+    public float haloIntensity = 0f;
+    public boolean itemOutline = false; // contour noir (1.1.1) // 0..1, bg off only (1.1.0) // fond symétrique (1.7.23)
     public boolean showRing = true; // anneau batterie item (1.7.12)
+    // Sens de vidage de l'anneau (1.2.8) : 0 = horaire (l'extrémité
+    // libre avance dans le sens des aiguilles quand la batterie
+    // baisse, arc rempli à contresens depuis le sommet),
+    // 1 = anti-horaire (comportement historique, défaut : arc
+    // rempli dans le sens horaire depuis le sommet),
+    // 2 = distribué des deux côtés (moitié de chaque côté).
+    public int ringDrainDirection = 1;
     public boolean monocleAnim = true; // onde de propagation (1.7.19)
     public boolean ringAnim = true; // animations anneau batterie (1.7.20)
     public int animFps = 60; // fluidité 30/45/60 fps (1.9.6)
@@ -132,7 +141,9 @@ public class RingView extends View {
     private int inactiveAlpha = 65;
 
     private void applyHalo(Paint p) {
-        if (haloAlpha <= 0) p.clearShadowLayer();
+        if (itemOutline && (!showIsland || islandAlpha == 0)) {
+            p.clearShadowLayer(); // contour net, aucun ombrage (1.1.4)
+        } else if (haloAlpha <= 0) p.clearShadowLayer();
         else p.setShadowLayer(haloRadiusPx, 0, dp(0.3f),
                 Color.argb(haloAlpha, 0, 0, 0));
     }
@@ -164,6 +175,7 @@ public class RingView extends View {
     // old maximum instead of merely hitting the alpha ceiling.
     // The readability halo never feeds this shadow.
     private void applyBatteryRelief(Paint p) {
+        if (!showIsland || islandAlpha == 0) { p.clearShadowLayer(); return; }
         float relief = reliefScale();
         if (relief <= 0) { p.clearShadowLayer(); return; }
         int alpha = Math.round(255f
@@ -241,6 +253,7 @@ public class RingView extends View {
             new java.util.List[2];
     private String islandSignature = null;
     private SweepGradient batteryGradientShader;
+    private SweepGradient batteryGradientShaderMirror;
     private String gradientSignature = null;
     private final Matrix gradientMatrix = new Matrix();
     // Labels cached per minute (time/date/weekday) and per
@@ -263,9 +276,105 @@ public class RingView extends View {
     }
 
 
-    /** Precursor (1.8.6, idée Vincent) : deux points lumineux
-     *  naissent en haut de l'anneau batterie, font le tour chacun de
-     *  leur côté jusqu'aux points est/ouest, partent vers les arcs
+    /** Draw the filled battery arc(s) for the chosen drain
+     *  direction (1.2.8). Anti-horaire (1, historical): from the
+     *  top, clockwise. Horaire (0): from the top, counter-
+     *  clockwise, so the free end travels clockwise as the level
+     *  falls. Distribué (2): half the sweep each side of the top.
+     *  Gradient (1.2.12, Vincent) inverted: full colour at the
+     *  top extremities where the ring is eaten first, low colour
+     *  at the bottom anchor / last remaining arc. One symmetric
+     *  shader serves every mode. */
+    private void drawBatteryArcs(Canvas canvas, RectF oval,
+                                 float sweep, Paint paint,
+                                 boolean useGradient) {
+        if (sweep <= 0) return;
+        int mode = Math.max(0, Math.min(2, ringDrainDirection));
+        if (mode == 1) {
+            if (useGradient && batteryGradient) {
+                paint.setShader(batteryGradientShader);
+            }
+            canvas.drawArc(oval, -90, sweep, false, paint);
+        } else if (mode == 0) {
+            if (useGradient && batteryGradient) {
+                paint.setShader(batteryGradientShader);
+            }
+            canvas.drawArc(oval, -90, -sweep, false, paint);
+        } else {
+            if (useGradient && batteryGradient) {
+                paint.setShader(batteryGradientShader);
+            }
+            // 1.2.11 (Vincent) : l'anneau se vide par le HAUT.
+            // Distribué ancré en bas : trou symétrique au sommet,
+            // extrémités descendant des deux côtés quand ça baisse.
+            canvas.drawArc(oval, 90f - sweep / 2f, sweep / 2f, false, paint);
+            if (useGradient && batteryGradient) {
+                paint.setShader(batteryGradientShader);
+            }
+            canvas.drawArc(oval, 90f, sweep / 2f, false, paint);
+        }
+        if (useGradient) paint.setShader(null);
+    }
+
+    /** Precursor origins (1.2.10, idée de base Vincent) : TWO
+     *  luminous points, born at EACH extremity of the filled
+     *  battery arc, in every drain mode. Simple modes: the fixed
+     *  top end and the free end. Distributed: the two free ends.
+     *  Each point travels a tour along the ring (the long way
+     *  round, at least half a turn) to the OPPOSITE equator: the
+     *  more easterly extremity sends its point to the west
+     *  equator point, the other to the east one, so the wave then
+     *  leaves on both sides. Travel uses one shared eased clock
+     *  (angle = origin + travel * ease), so each point's angular
+     *  speed is proportional to its own travel distance and both
+     *  arrive at their equator at exactly the same moment. */
+    private int precursorOrigins(float sweep, float[] origin,
+                                 float[] target) {
+        int mode = Math.max(0, Math.min(2, ringDrainDirection));
+        float a, b;
+        if (mode == 2) {
+            a = 90f - sweep / 2f;
+            b = 90f + sweep / 2f;
+        } else {
+            a = -90f;
+            b = mode == 1 ? -90f + sweep : -90f - sweep;
+        }
+        // Normalise both extremities to [-180, 180).
+        a = ((a + 180f) % 360f + 360f) % 360f - 180f;
+        b = ((b + 180f) % 360f + 360f) % 360f - 180f;
+        // More easterly extremity (larger cos) -> west equator,
+        // the other -> east equator. Ties (0 % / 100 %, ends
+        // together) keep a eastbound, b westbound, opposite tours.
+        boolean aEast = Math.cos(Math.toRadians(a))
+                >= Math.cos(Math.toRadians(b));
+        origin[0] = a;
+        origin[1] = b;
+        target[0] = longWayTarget(a, aEast ? 180f : 0f);
+        target[1] = longWayTarget(b, aEast ? 0f : 180f);
+        return 2;
+    }
+
+    /** Continuous target angle for an equator point (0 = east,
+     *  180 = west) reached from origin by the LONG way round the
+     *  ring: travel magnitude in [180, 360], a real tour, never
+     *  the short descent. Direction is whichever way round is
+     *  longer; exactly opposite (180 either way) goes clockwise
+     *  for east, counter-clockwise for west, keeping the two
+     *  points counter-rotating in the symmetric cases. */
+    private static float longWayTarget(float origin, float equator) {
+        float cw = ((equator - origin) % 360f + 360f) % 360f;
+        if (cw == 0f) cw = 360f;
+        float ccw = cw - 360f;
+        if (cw > 180f) return origin + cw;
+        if (cw < 180f) return origin + ccw;
+        return origin + (equator == 0f ? 180f : -180f);
+    }
+
+    /** Precursor (1.8.6, idée Vincent, reprise 1.2.9) : deux
+     *  points lumineux naissent de chaque extrémité de l'anneau
+     *  batterie, parcourent chacun un tour jusqu'à l'équateur
+     *  opposé, vitesse proportionnelle à la distance pour arriver
+     *  au même moment, partent vers les arcs
      *  en petits points, puis se transforment en onde de
      *  propagation. Durée proportionnelle à celle de l'onde, bornée. */
     static int precursorMs(int monocleAnimMs) {
@@ -758,15 +867,22 @@ public class RingView extends View {
             if (!gradSig.equals(gradientSignature)
                     || batteryGradientShader == null) {
                 gradientSignature = gradSig;
+                // 1.2.12 (Vincent): gradient inverted. The ring
+                // empties from the top, so full colour sits at the
+                // top extremities (eaten first) and low colour at
+                // the bottom anchor (last remaining). Symmetric
+                // ramp top -> bottom -> top, same in every drain
+                // mode (Horaire / Anti-horaire / Distribué).
                 batteryGradientShader = new SweepGradient(cx, cy,
-                        new int[]{vivid(batteryLow), vivid(batteryMid),
-                                vivid(batteryHigh), vivid(batteryHigh)},
-                        new float[]{0f, 0.35f, 0.75f, 1f});
+                        new int[]{vivid(batteryHigh), vivid(batteryMid),
+                                vivid(batteryLow), vivid(batteryMid),
+                                vivid(batteryHigh)},
+                        new float[]{0f, 0.3f, 0.5f, 0.7f, 1f});
                 gradientMatrix.reset();
                 gradientMatrix.postRotate(-90, cx, cy);
                 batteryGradientShader.setLocalMatrix(gradientMatrix);
+                batteryGradientShaderMirror = batteryGradientShader;
             }
-            paint.setShader(batteryGradientShader);
         } else {
             paint.setShader(null);
             paint.setColor(vivid(batteryHigh));
@@ -775,8 +891,16 @@ public class RingView extends View {
         ringOval.set(cx - r, cy - r, cx + r, cy + r);
         RectF oval = ringOval;
         float sweep = Math.max(0, Math.min(100, battery)) * 3.6f;
-        if (sweep > 0) canvas.drawArc(oval, -90, sweep, false, paint);
+        drawBatteryArcs(canvas, oval, sweep, paint, true);
         paint.setShader(null);
+        if (itemOutline && (!showIsland || islandAlpha == 0) && sweep > 0) {
+            paint.setColor(Color.rgb(5, 8, 12));
+            paint.setStrokeWidth(dp(0.7f));
+            float ro = stroke / 2f + dp(0.35f);
+            drawBatteryArcs(canvas, new android.graphics.RectF(cx - r - ro, cy - r - ro, cx + r + ro, cy + r + ro), sweep, paint, false);
+            drawBatteryArcs(canvas, new android.graphics.RectF(cx - r + ro, cy - r + ro, cx + r - ro, cy + r - ro), sweep, paint, false);
+            paint.setStrokeWidth(stroke);
+        }
         paint.clearShadowLayer();
         // Charging pulse: the whole ring swells in brightness and
         // thickness, phase-locked to the propagation wave above, so
@@ -809,7 +933,7 @@ public class RingView extends View {
                 paint.setStrokeWidth(stroke * (1f + 0.4f * pulse));
                 paint.setColor(Accent.withAlpha(Color.WHITE,
                         Math.round(185 * pulse)));
-                canvas.drawArc(oval, -90, sweep, false, paint);
+                drawBatteryArcs(canvas, oval, sweep, paint, false);
             }
         }
         // Quick ring tour on Board open (1.7.7), 450 ms.
@@ -823,17 +947,20 @@ public class RingView extends View {
             paint.setStrokeWidth(stroke);
             paint.setColor(Accent.withAlpha(accent,
                     Math.round(235 * (1f - p * 0.55f))));
-            canvas.drawArc(oval, -90 + spinDirection * 360f * ease,
+            drawItemArc(canvas, oval, -90 + spinDirection * 360f * ease,
                     spinDirection * 85f, false, paint);
             paint.setColor(Accent.withAlpha(accent,
                     Math.round(150 * (1f - p * 0.55f))));
-            canvas.drawArc(oval, -90 + spinDirection * (360f * ease - 55f),
+            drawItemArc(canvas, oval, -90 + spinDirection * (360f * ease - 55f),
                     spinDirection * 50f, false, paint);
             frame = true;
         }
 
-        // Precursor points (1.8.6) : born at the top of the ring,
-        // each travels its own side to east/west, then escapes
+        // Precursor points (1.8.6, origins 1.2.9) : born at EACH
+        // extremity of the filled arc, each travels a tour the
+        // long way round to the opposite equator point (shared
+        // eased clock = speed proportional to distance, both
+        // arrive together), then escapes
         // outward to the arcs and dissolves into the wave. Runs
         // whenever the propagation wave is on, charging or not;
         // the charging pulse above adds its glow on the same clock.
@@ -852,16 +979,23 @@ public class RingView extends View {
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setShader(null);
             paint.clearShadowLayer();
-            for (int sideSign = -1; sideSign <= 1; sideSign += 2) {
-                float angle = -90f + sideSign * 90f * easeTravel;
+            float[] pOrigin = new float[2];
+            float[] pTarget = new float[2];
+            int pCount = precursorOrigins(sweep, pOrigin, pTarget);
+            for (int pi = 0; pi < pCount; pi++) {
+                float travel = pTarget[pi] - pOrigin[pi];
+                float angle = pOrigin[pi] + travel * easeTravel;
                 // Fading trail behind the point while it rides the ring.
-                if (escapeQ <= 0f && travelQ > 0.03f) {
-                    float trail = 30f * Math.min(1f, travelQ * 2f);
+                if (escapeQ <= 0f && travelQ > 0.03f
+                        && Math.abs(travel) > 1f) {
+                    float dir = Math.signum(travel);
+                    float trail = Math.min(30f, Math.abs(travel))
+                            * Math.min(1f, travelQ * 2f);
                     paint.setStrokeWidth(stroke * 0.85f);
                     paint.setColor(Accent.withAlpha(accent,
                             Math.round(110 * alphaK)));
-                    canvas.drawArc(oval, angle - sideSign * trail,
-                            sideSign * trail, false, paint);
+                    drawItemArc(canvas, oval, angle - dir * trail,
+                            dir * trail, false, paint);
                 }
                 double rad = Math.toRadians(angle);
                 float px = cx + (float) Math.cos(rad) * dotR;
@@ -886,14 +1020,18 @@ public class RingView extends View {
 
         // Percentage above, time below.
         textPaint.setColor(Color.WHITE);
+        if (haloIntensity > 0f && (!showIsland || islandAlpha == 0)) {
+            textPaint.clearShadowLayer(); if (false) textPaint.setShadowLayer(dp(3f) * haloIntensity, 0, dp(0.7f),
+                    Color.argb(Math.round(220 * haloIntensity), 0, 0, 0));
+        } else textPaint.clearShadowLayer();
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setFakeBoldText(true);
         applyHalo(textPaint);
         if (showPercent) {
-            canvas.drawText(batteryLabel, batteryCx, cy + dp(4.5f), textPaint);
+            drawItemText(canvas, batteryLabel, batteryCx, cy + dp(4.5f), textPaint);
         }
         if (showTime) {
-            canvas.drawText(timeLabel, timeCx, cy + dp(4.5f), textPaint);
+            drawItemText(canvas, timeLabel, timeCx, cy + dp(4.5f), textPaint);
         }
         if (showDate) {
             if (dateFrame) {
@@ -908,13 +1046,17 @@ public class RingView extends View {
                 canvas.drawRoundRect(dateFrame, dp(5), dp(5), paint);
                 paint.clearShadowLayer();
             }
-            canvas.drawText(dateLabel, dateCx, cy + dp(4.5f), textPaint);
+            drawItemText(canvas, dateLabel, dateCx, cy + dp(4.5f), textPaint);
         }
         paint.clearShadowLayer();
 
         if (showWeekday) {
             textPaint.setColor(Color.WHITE);
-            canvas.drawText(weekdayLabel, weekdayCx, cy + dp(4.5f), textPaint);
+        if (haloIntensity > 0f && (!showIsland || islandAlpha == 0)) {
+            textPaint.clearShadowLayer(); if (false) textPaint.setShadowLayer(dp(3f) * haloIntensity, 0, dp(0.7f),
+                    Color.argb(Math.round(220 * haloIntensity), 0, 0, 0));
+        } else textPaint.clearShadowLayer();
+            drawItemText(canvas, weekdayLabel, weekdayCx, cy + dp(4.5f), textPaint);
         }
         if (hudText != null && System.currentTimeMillis() < hudUntil) {
             float hudW = dp(118), hudH = dp(40);
@@ -947,6 +1089,10 @@ public class RingView extends View {
                 canvas.drawPath(segment, paint);
             }
             textPaint.setColor(Color.WHITE);
+        if (haloIntensity > 0f && (!showIsland || islandAlpha == 0)) {
+            textPaint.clearShadowLayer(); if (false) textPaint.setShadowLayer(dp(3f) * haloIntensity, 0, dp(0.7f),
+                    Color.argb(Math.round(220 * haloIntensity), 0, 0, 0));
+        } else textPaint.clearShadowLayer();
             textPaint.setAlpha(255);
             textPaint.setTextSize(dp(16));
             textPaint.setTextAlign(Paint.Align.LEFT);
@@ -969,15 +1115,19 @@ public class RingView extends View {
             }
             paint.setStyle(Paint.Style.FILL);
             canvas.drawCircle(sunCx, sunCy, dp(4.2f), paint);
-            canvas.drawText(hudText, groupX + sunR * 2 + gap,
+            drawItemText(canvas, hudText, groupX + sunR * 2 + gap,
                     hudY + hudH / 2f + dp(6), textPaint);
             textPaint.setTextAlign(Paint.Align.CENTER);
         }
         if (showWeather) {
             float wx = centers[8];
             textPaint.setColor(Color.WHITE);
+        if (haloIntensity > 0f && (!showIsland || islandAlpha == 0)) {
+            textPaint.clearShadowLayer(); if (false) textPaint.setShadowLayer(dp(3f) * haloIntensity, 0, dp(0.7f),
+                    Color.argb(Math.round(220 * haloIntensity), 0, 0, 0));
+        } else textPaint.clearShadowLayer();
             textPaint.setTextAlign(Paint.Align.RIGHT);
-            canvas.drawText(weatherTemp, wx + dp(2), cy + dp(4.5f), textPaint);
+            drawItemText(canvas, weatherTemp, wx + dp(2), cy + dp(4.5f), textPaint);
             drawWeatherIcon(canvas, wx + dp(11), cy, weatherCode, weatherDay);
             textPaint.clearShadowLayer();
         }
@@ -1153,7 +1303,7 @@ public class RingView extends View {
         // Inner arc keeps clear space from the battery ring whatever
         // its thickness (1.7.12): r here is the outer radius, already
         // offset by thickness/2 in the layout.
-        float innerR = Math.max(dp(8f), outerR - dp(3.4f));
+        float innerR = Math.max(dp(8f), outerR - dp(4.1f)); // +0.4dp écart (1.1.6)
         int lit = Math.round(Math.max(0, Math.min(4, level)) * (single ? 3f : 5f) / 4f);
         // Orbit threads.
         paint.setStrokeWidth(dp(0.6f));
@@ -1161,17 +1311,17 @@ public class RingView extends View {
         innerOval.set(cx - innerR, cy - innerR, cx + innerR, cy + innerR);
         outerOval.set(cx - outerR, cy - outerR, cx + outerR, cy + outerR);
         if (left) {
-            if (!single) canvas.drawArc(innerOval, 124, 112, false, paint);
-            canvas.drawArc(outerOval, 132, 96, false, paint);
+            if (!single) drawItemArc(canvas, innerOval, 124, 112, false, paint);
+            drawItemArc(canvas, outerOval, 132, 96, false, paint);
         } else {
-            if (!single) canvas.drawArc(innerOval, -56, 112, false, paint);
-            canvas.drawArc(outerOval, -48, 96, false, paint);
+            if (!single) drawItemArc(canvas, innerOval, -56, 112, false, paint);
+            drawItemArc(canvas, outerOval, -48, 96, false, paint);
         }
         // Segments in fill order: {radius is outer?, centre angle left, centre angle right, half-sweep}
         // Nested same-side (1.7.15): single orbit, 3 segments each,
         // Wi-Fi inside, cellular outside, fill bottom -> top.
         float[][] segs = single ? SEGS_SINGLE : SEGS_DOUBLE;
-        paint.setStrokeWidth(dp(Math.max(1.4f, thicknessDp * 0.45f))); // fine trait (1.7.13)
+        paint.setStrokeWidth(dp(Math.max(1.4f, thicknessDp * 0.45f)) + dp(0.3f));
         // Liseré clair du relief, variante B : même géométrie
         // décalée vers l'extérieur, dessiné avant les segments pour
         // qu'ils le recouvrent en partie. Échelle 1.9.1 : alpha
@@ -1179,7 +1329,7 @@ public class RingView extends View {
         // 150 % hypothétique), trait un peu plus large au-delà de
         // l'ancien maximum. C'est lui qui fait ressortir un arc
         // sombre ; à relief 0, aucun liseré.
-        float arcRelief = reliefScale();
+        float arcRelief = (!showIsland || islandAlpha == 0) ? 0f : reliefScale();
         if (arcRelief > 0) {
             paint.clearShadowLayer();
             paint.setColor(Color.argb(Math.min(255,
@@ -1195,7 +1345,7 @@ public class RingView extends View {
                 paint.setStrokeWidth(dp(Math.max(1.4f, thicknessDp * 0.45f))
                         + dp(0.6f * (1f + 0.25f
                                 * Math.max(0f, arcRelief - 1f))));
-                canvas.drawArc(outer ? rimOuter : rimInner,
+                drawItemArc(canvas, outer ? rimOuter : rimInner,
                         center - segs[i][3], segs[i][3] * 2f, false, paint);
             }
             paint.setStrokeWidth(dp(Math.max(1.4f, thicknessDp * 0.45f)));
@@ -1204,11 +1354,11 @@ public class RingView extends View {
         for (int i = 0; i < segs.length; i++) {
             boolean outer = segs[i][0] > 0.5f;
             float center = left ? segs[i][1] : segs[i][2];
-            float halfSweep = segs[i][3];
+            float halfSweep = segs[i][3] - 0.4f; // segment gap +~1px (1.1.6)
             paint.setColor(i < lit
                     ? vivid(gradient ? blend3(low, mid, high, (i + 1) / (float) segs.length) : high)
                     : Color.argb(inactiveAlpha, 255, 255, 255));
-            canvas.drawArc(outer ? outerOval : innerOval,
+            drawItemArc(canvas, outer ? outerOval : innerOval,
                     center - halfSweep, halfSweep * 2f, false, paint);
         }
         paint.clearShadowLayer();
@@ -1287,5 +1437,40 @@ public class RingView extends View {
         p.setColor(accent);
         canvas.drawCircle(x + s * 0.72f, y - s * 0.72f, dp(1.8f), p);
         p.clearShadowLayer();
+    }
+
+    private void drawItemText(android.graphics.Canvas canvas, String text, float x, float y, Paint paint) {
+        if (itemOutline && (!showIsland || islandAlpha == 0)) {
+            int saved = paint.getColor();
+            Paint.Style style = paint.getStyle();
+            float sw = paint.getStrokeWidth();
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1.6f));
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setColor(Color.rgb(5, 8, 12));
+            canvas.drawText(text, x, y, paint);
+            paint.setStyle(style);
+            paint.setStrokeWidth(sw);
+            paint.setColor(saved);
+        }
+        canvas.drawText(text, x, y, paint);
+    }
+
+    private void drawItemArc(android.graphics.Canvas canvas, android.graphics.RectF oval,
+                             float start, float sweep, boolean center, Paint paint) {
+        if (itemOutline && (!showIsland || islandAlpha == 0)
+                && paint.getStyle() == Paint.Style.STROKE) {
+            int saved = paint.getColor(); float sw = paint.getStrokeWidth();
+            android.graphics.Shader shader = paint.getShader();
+            paint.setShader(null);
+            paint.setColor(Color.rgb(5, 8, 12));
+            paint.setStrokeWidth(sw + dp(1.0f));
+            canvas.drawArc(oval, start, sweep, center, paint);
+            paint.setShader(shader);
+            paint.setColor(saved); paint.setStrokeWidth(sw);
+            canvas.drawArc(oval, start, sweep, center, paint);
+            return;
+        }
+        canvas.drawArc(oval, start, sweep, center, paint);
     }
 }

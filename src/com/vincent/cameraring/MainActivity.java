@@ -13,6 +13,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -34,6 +35,10 @@ public class MainActivity extends Activity {
     private LinearLayout pinnedArea;
     private android.view.View titleRowView;
     private LinearLayout sectionNav;
+    private LinearLayout stickyStack;
+    private String stickySignature = "";
+    private boolean previewShrunk;
+    private final java.util.List<Object[]> stickyBlocs = new java.util.ArrayList<>();
     private TextView sectionNavTitle;
     private ScrollView mainScroll;
     private LinearLayout briefPreview;
@@ -43,6 +48,8 @@ public class MainActivity extends Activity {
     private LinearLayout briefMenuList;
     private OrbAvatarView previewOrbitalAvatar;
     private boolean orbitalStyle() { return Prefs.intValue(prefs, "briefStyle", 0) == 1; }
+    private boolean scrollingStyle() { return briefStyle() == 2; }
+    private int briefStyle() { return Prefs.intValue(prefs, "briefStyle", 0); }
     private TextView briefPlacesCounter;
     private final java.util.Map<String, android.view.View> sectionViews = new java.util.LinkedHashMap<>();
     private String currentSection = null;
@@ -692,6 +699,7 @@ public class MainActivity extends Activity {
     }
 
     private void buildUi() {
+        stickyBlocs.clear(); stickySignature = ""; previewShrunk = false;
         ScrollView scroll = new ScrollView(this);
         mainScroll = scroll;
         scroll.setBackgroundColor(lightTheme() ? Color.rgb(240, 243, 247) : Color.rgb(9, 12, 17));
@@ -712,7 +720,7 @@ public class MainActivity extends Activity {
         title.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         titleRow.addView(title);
-        titleRow.addView(makeThemeButton());
+        // theme button moved to Apparence settings (1.0.9)
         titleRowView = titleRow;
         root.addView(titleRow);
         preview = new RingView(this);
@@ -765,8 +773,8 @@ public class MainActivity extends Activity {
         addSwitch(aspectBloc, L.t("Taille de guêpe"), "waistOn", true);
         addSwitch(aspectBloc, L.t("Garder le Monocle symétrique"), "symmetricMonocle", false);
         addSwitch(aspectBloc, L.t("Cadre de date"), "dateFrame", true);
+        addSwitch(aspectBloc, L.t("Contour des items (fond désactivé)"), "itemOutline", false);
         addSlider(aspectBloc, L.t("Opacité du fond"), "islandAlpha", 0, 1000, 650, " %");
-        addSlider(aspectBloc, L.t("Halo de lisibilité"), "haloPct", 0, 1000, 700, " %");
         addSlider(aspectBloc, L.t("Arrondi du fond"), "islandCorner", 0, 1000, 760, " %");
         LinearLayout aspectGrid = miniRow(aspectBloc);
         addMiniSlider(aspectGrid, L.t("Espacement"), "itemSpacingPct", 0, 1000, 400, " %");
@@ -780,6 +788,12 @@ public class MainActivity extends Activity {
         aspectBloc.addView(label(L.t("Anneau et arcs"), 16, true));
         addSlider(aspectBloc, L.t("Épaisseur anneau et arcs"), "thickness", 18, 65, 32, " dp");
         addSlider(aspectBloc, L.t("Relief anneau et arcs"), "ringReliefPct", 0, 1000, 400, " %");
+        // Sens de vidage (1.2.8) : défaut anti-horaire = anneau
+        // historique, aucun changement sans choix de Vincent.
+        addChoiceRow(aspectBloc, L.t("Sens de vidage de l’anneau"),
+                "ringDrainDirection", 1,
+                new String[]{L.t("Horaire"), L.t("Anti-horaire"),
+                        L.t("Distribué")});
         // Couleurs du Monocle déplacées dans Apparence (1.9.2) :
         // un seul lieu pour toutes les couleurs.
 
@@ -1617,7 +1631,7 @@ public class MainActivity extends Activity {
             }
             hub.addView(row);
         }
-        TextView versionText = label("1.0.3", 12, false);
+        TextView versionText = label("1.2.12", 12, false);
         versionText.setGravity(android.view.Gravity.CENTER);
         versionText.setTextColor(lightTheme() ? Color.rgb(120, 132, 146)
                 : Color.rgb(120, 130, 140));
@@ -1676,6 +1690,10 @@ public class MainActivity extends Activity {
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         sectionNav.setVisibility(android.view.View.GONE);
         pinnedArea.addView(sectionNav, 0);
+        stickyStack = new LinearLayout(this);
+        stickyStack.setOrientation(LinearLayout.VERTICAL);
+        pinnedArea.addView(stickyStack);
+        scroll.getViewTreeObserver().addOnScrollChangedListener(() -> updateSticky(scroll));
         outer.addView(pinnedArea);
         root.setPadding(dp(18), dp(6), dp(18), dp(36));
         outer.addView(scroll, new LinearLayout.LayoutParams(
@@ -1684,6 +1702,107 @@ public class MainActivity extends Activity {
         showSection(currentSection);
         updateStatus();
         updatePreview();
+    }
+
+
+    // Sticky accordions (1.0.4): blocs scrolled past park their title
+    // in a compact stack under the pinned preview, which shrinks as
+    // soon as the page scrolls. Tapping a parked title reopens its
+    // bloc and scrolls back to it.
+    private void updateSticky(ScrollView scroll) {
+        try { updateStickyInner(scroll); } catch (Exception ignored) {}
+    }
+    private void updateStickyInner(ScrollView scroll) {
+        if (stickyStack == null || mainScroll == null || scroll != mainScroll) return;
+        int y = scroll.getScrollY();
+        boolean shrunk = y > dp(40);
+        if (shrunk != previewShrunk) {
+            previewShrunk = shrunk;
+            // Smooth preview transitions (1.0.6, anti-flicker): animate
+            // instead of snapping, and only on state change.
+            if (preview != null && preview.getVisibility() == View.VISIBLE) {
+                final LinearLayout.LayoutParams pp = (LinearLayout.LayoutParams) preview.getLayoutParams();
+                final int from = pp.height > 0 ? pp.height : dp(84);
+                final int to = shrunk ? dp(52) : dp(84);
+                android.animation.ValueAnimator va = android.animation.ValueAnimator.ofInt(from, to);
+                va.setDuration(220);
+                va.addUpdateListener(a -> { pp.height = (Integer) a.getAnimatedValue(); preview.setLayoutParams(pp); });
+                va.start();
+            }
+            if (briefPreview != null && briefPreview.getVisibility() == View.VISIBLE) {
+                briefPreview.setPivotY(0f);
+                briefPreview.setPivotX(briefPreview.getWidth() / 2f);
+                briefPreview.measure(View.MeasureSpec.makeMeasureSpec(briefPreview.getWidth(), View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                final int full = briefPreview.getMeasuredHeight();
+                final LinearLayout.LayoutParams bp = briefPreview.getLayoutParams() instanceof LinearLayout.LayoutParams
+                        ? (LinearLayout.LayoutParams) briefPreview.getLayoutParams()
+                        : new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                final float fromS = briefPreview.getScaleY();
+                final float toS = shrunk ? 0.58f : 1f;
+                android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(fromS, toS);
+                va.setDuration(220);
+                va.addUpdateListener(a -> {
+                    float sc = (Float) a.getAnimatedValue();
+                    briefPreview.setScaleX(sc); briefPreview.setScaleY(sc);
+                    bp.height = Math.round(full * sc);
+                    briefPreview.setLayoutParams(bp);
+                });
+                va.addListener(new android.animation.AnimatorListenerAdapter() {
+                    @Override public void onAnimationEnd(android.animation.Animator a) {
+                        if (!previewShrunk) { bp.height = LinearLayout.LayoutParams.WRAP_CONTENT; briefPreview.setLayoutParams(bp); }
+                    }
+                });
+                va.start();
+            }
+        }
+        // Parked stack: rebuild only when the parked set actually
+        // changes, never on every scroll frame (main flicker source).
+        java.util.List<Object[]> parked = new java.util.ArrayList<>();
+        java.util.List<Integer> tops = new java.util.ArrayList<>();
+        StringBuilder sig = new StringBuilder(currentSection == null ? "" : currentSection);
+        if (currentSection != null) {
+            for (Object[] e : new java.util.ArrayList<>(stickyBlocs)) {
+                View bloc = (View) e[0];
+                int top = 0; View v = bloc; boolean vis = true;
+                while (v != null && v != scroll.getChildAt(0)) {
+                    if (v.getVisibility() != View.VISIBLE) { vis = false; break; }
+                    top += v.getTop(); v = (View) v.getParent();
+                }
+                if (!vis || v == null) continue;
+                if (top + dp(48) < y) { parked.add(e); tops.add(top); sig.append('|').append(e[1]); }
+            }
+        }
+        if (sig.toString().equals(stickySignature)) return;
+        stickySignature = sig.toString();
+        stickyStack.removeAllViews();
+        for (int i = 0; i < parked.size(); i++) {
+            Object[] e = parked.get(i); int top = tops.get(i);
+            TextView chip = label((String) e[1] + "  ›", 13, true);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(lightTheme() ? Color.WHITE : Color.rgb(19, 25, 33));
+            bg.setCornerRadius(dp(11));
+            bg.setStroke(dp(1), accent());
+            chip.setBackground(bg);
+            chip.setPadding(dp(11), dp(6), dp(11), dp(6));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            cp.topMargin = dp(4);
+            final Object[] entry = e; final int target = top;
+            chip.setOnClickListener(cv -> {
+                boolean[] open = (boolean[]) entry[3];
+                if (!open[0]) {
+                    open[0] = true;
+                    prefs.edit().putBoolean((String) entry[4], true).apply();
+                    ((View) entry[2]).setVisibility(View.VISIBLE);
+                    ((View) entry[5]).animate().rotation(90f).setDuration(180).start();
+                }
+                scroll.post(() -> scroll.smoothScrollTo(0, Math.max(0, target - dp(8))));
+            });
+            chip.setAlpha(0f);
+            stickyStack.addView(chip, cp);
+            chip.animate().alpha(1f).setDuration(180).start();
+        }
     }
 
     // Section page: titraille OUTSIDE the white rectangle — back link and
@@ -1813,6 +1932,7 @@ public class MainActivity extends Activity {
         content.setVisibility(open[0] ? android.view.View.VISIBLE
                 : android.view.View.GONE);
         chevron.setRotation(open[0] ? 90f : 0f);
+        stickyBlocs.add(new Object[]{bloc, title, content, open, stateKey, chevron});
         headerRow.setOnClickListener(v -> {
             open[0] = !open[0];
             prefs.edit().putBoolean(stateKey, open[0]).apply();
@@ -2116,6 +2236,62 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Défilant miniature (1.2.5): same ScrollingBoardView as
+     *  the real Board, non-interactive, main planet + small
+     *  planets on the accent orbit, brightness arc included. */
+    private void updateScrollingPreview(int margin) {
+        if (briefPreview.getChildCount() > 1) briefPreview.removeViewAt(0);
+        briefPreview.setPadding(0, dp(10), 0, dp(10));
+        if (previewOrbitalAvatar != null
+                && previewOrbitalAvatar.getParent() != null) {
+            ((android.view.ViewGroup) previewOrbitalAvatar.getParent())
+                    .removeView(previewOrbitalAvatar);
+            previewOrbitalAvatar = null;
+        }
+        briefPreviewPanel.removeAllViews();
+        ScrollingBoardView scrolling = new ScrollingBoardView(this);
+        scrolling.setInteractive(false);
+        scrolling.setMirrorSide(Prefs.boolValue(prefs,
+                "scrollingMirror", false));
+        scrolling.setAccent(accent());
+        scrolling.setShowBrightness(Prefs.boolValue(prefs,
+                "briefBrightnessSlider", true));
+        scrolling.setWeather(Prefs.intValue(prefs, "weatherCode", 3),
+                Prefs.boolValue(prefs, "weatherDay", true));
+        scrolling.setRingerMode(previewRingerMode());
+        try {
+            scrolling.setBrightness(Math.max(0f, Math.min(1f,
+                    (android.provider.Settings.System.getInt(getContentResolver(),
+                            android.provider.Settings.System.SCREEN_BRIGHTNESS, 128) - 1) / 254f)));
+        } catch (Exception ignored) {}
+        int[] order = RingController.scrollingOrder(prefs);
+        boolean[] show = RingController.scrollingShow(prefs);
+        BoardItems.Source source = boardSource();
+        java.util.List<BoardItems.Item> items = new java.util.ArrayList<>();
+        for (int i = 0; i < order.length; i++) {
+            if (order[i] >= 0 && show[i]) {
+                items.add(BoardItems.item(order[i], source, true));
+            }
+        }
+        scrolling.setItems(items);
+        briefPreviewPanel.addView(scrolling, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(300)));
+        if (briefPreviewGear != null) {
+            android.widget.FrameLayout.LayoutParams gearParams =
+                    new android.widget.FrameLayout.LayoutParams(dp(32), dp(32));
+            // Gear at the centre of the system (1.2.6), as on
+            // the real Board. Preview panel is centred in the
+            // frame, so frame centre ~ ellipse centre height;
+            // horizontal offset follows the mirror side.
+            gearParams.gravity = android.view.Gravity.CENTER;
+            gearParams.leftMargin = Math.round((Prefs.boolValue(prefs,
+                    "scrollingMirror", false) ? -0.10f : 0.10f)
+                    * briefPreview.getWidth());
+            briefPreviewGear.setLayoutParams(gearParams);
+            briefPreviewGear.bringToFront();
+        }
+    }
+
     private void updateBriefPreview() {
         if (briefPreviewPanel == null || briefPreview == null) return;
         float widthPct = Math.max(40f, Math.min(91f, Prefs.floatValue(prefs, "panelWidthPct", 91f)));
@@ -2128,8 +2304,8 @@ public class MainActivity extends Activity {
         bg.setColor(Color.argb(Math.round(alpha * 255), 13, 18, 24));
         bg.setCornerRadius(dp(Math.round(24 * Prefs.floatValue(prefs, "briefCorner", 76f) / 100f)));
         bg.setStroke(Math.max(1, dp(1)), Color.rgb(52, 64, 78));
-        briefPreviewPanel.setBackground(orbitalStyle() ? null : bg);
-        int pad = orbitalStyle() ? dp(4) : margin;
+        briefPreviewPanel.setBackground(orbitalStyle() || scrollingStyle() ? null : bg);
+        int pad = orbitalStyle() || scrollingStyle() ? dp(4) : margin;
         briefPreviewPanel.setPadding(pad, pad, pad, pad);
         // Panel width follows the Board width setting. Local refs: a
         // queued runnable must not touch the next build's views.
@@ -2165,6 +2341,10 @@ public class MainActivity extends Activity {
         // since 1.9.2), same model as the real Board.
         if (orbitalStyle()) {
             updateOrbitalPreview(ids, pad);
+            return;
+        }
+        if (scrollingStyle()) {
+            updateScrollingPreview(pad);
             return;
         }
         if (previewOrbitalAvatar != null
@@ -3626,12 +3806,27 @@ public class MainActivity extends Activity {
             }
             return n;
         }
+        if (scrollingStyle()) {
+            int[] order = RingController.scrollingOrder(prefs);
+            boolean[] show = RingController.scrollingShow(prefs);
+            for (int i = 0; i < order.length; i++) {
+                if (order[i] >= 0 && show[i]) n++;
+            }
+            return n;
+        }
         for (int id : ORBITAL_IDS) if (menuShown(id)) n++;
         return n;
     }
 
     private void updateBriefPlacesCounter() {
         if (briefPlacesCounter == null) return;
+        if (scrollingStyle()) {
+            int active = briefActiveCount();
+            briefPlacesCounter.setText(active + L.t(" / 9 planètes · boucle, voisins au choix"));
+            briefPlacesCounter.setTextColor(lightTheme()
+                    ? Color.rgb(70, 82, 96) : Color.rgb(170, 180, 190));
+            return;
+        }
         if (orbitalStyle()) {
             int active = briefActiveCount();
             briefPlacesCounter.setText(active + L.t(" / 9 lieux · 1 orbe · 2 haut · 4 bas · 2 filins"));
@@ -3667,14 +3862,14 @@ public class MainActivity extends Activity {
         root.addView(styleLabel);
         LinearLayout line = new LinearLayout(this);
         line.setOrientation(LinearLayout.HORIZONTAL);
-        String[] labels = {"Heritage", "Orbital"};
+        String[] labels = {"Heritage", "Orbital", L.t("Défilant")};
         java.util.List<Button> buttons = new java.util.ArrayList<>();
         for (int i = 0; i < labels.length; i++) {
             final int value = i;
             Button b = choiceButton(labels[i]);
-            styleChoiceButton(b, (orbitalStyle() ? 1 : 0) == value);
+            styleChoiceButton(b, briefStyle() == value);
             b.setOnClickListener(v -> {
-                if ((orbitalStyle() ? 1 : 0) == value) return;
+                if (briefStyle() == value) return;
                 prefs.edit().putInt("briefStyle", value).apply();
                 rebuildUiPreservingScroll();
             });
@@ -3682,13 +3877,39 @@ public class MainActivity extends Activity {
             line.addView(b);
         }
         root.addView(line);
-        TextView sub = label(orbitalStyle()
+        TextView sub = label(briefStyle() == 2
+                ? L.t("Défilant · une planète au premier plan, glisser pour défiler")
+                : orbitalStyle()
                 ? L.t("Orbital · orbe, satellites et filins-infos")
                 : L.t("Heritage · lignes actuelles"), 12, false);
         sub.setTextColor(lightTheme() ? Color.rgb(70, 82, 96)
                 : Color.rgb(170, 180, 190));
         sub.setPadding(dp(4), 0, 0, dp(6));
         root.addView(sub);
+        if (briefStyle() == 2) {
+            // Main planet side (1.2.6): left (default) or right,
+            // whole scene mirrored, brightness arc included.
+            TextView sideLabel = label(L.t("Planète principale"), 15, true);
+            sideLabel.setPadding(dp(4), dp(6), 0, 0);
+            root.addView(sideLabel);
+            LinearLayout sideLine = new LinearLayout(this);
+            sideLine.setOrientation(LinearLayout.HORIZONTAL);
+            boolean mirror = Prefs.boolValue(prefs, "scrollingMirror", false);
+            String[] sideLabels = {L.t("À gauche"), L.t("À droite")};
+            for (int i = 0; i < sideLabels.length; i++) {
+                final boolean value = i == 1;
+                Button b = choiceButton(sideLabels[i]);
+                styleChoiceButton(b, mirror == value);
+                b.setOnClickListener(v -> {
+                    if (Prefs.boolValue(prefs, "scrollingMirror", false)
+                            == value) return;
+                    prefs.edit().putBoolean("scrollingMirror", value).apply();
+                    rebuildUiPreservingScroll();
+                });
+                sideLine.addView(b);
+            }
+            root.addView(sideLine);
+        }
     }
 
     private void addMenuRows(LinearLayout card) {
@@ -3967,6 +4188,164 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Défilant list (1.2.5): one reorganisable loop, handle
+     *  to choose neighbours, eye to show/hide in place. Drag
+     *  moves the item (insertion), visibility follows it. */
+    private void buildScrollingMenuList(LinearLayout list) {
+        list.setClipChildren(false);
+        list.removeAllViews();
+        final int[] order = RingController.scrollingOrder(prefs);
+        final boolean[] show = RingController.scrollingShow(prefs);
+        list.addView(briefSeparator(
+                L.t("Boucle · glisser pour choisir les voisins"), false));
+        for (int place = 0; place < order.length; place++) {
+            final int element = order[place];
+            final boolean shown = show[place];
+            if (element < 0) continue;
+            LinearLayout row = new LinearLayout(this);
+            row.setTag(place);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(lightTheme() ? Color.rgb(233, 238, 244) : Color.rgb(28, 36, 46));
+            bg.setCornerRadius(dp(12));
+            bg.setStroke(dp(1), lightTheme() ? Color.rgb(205, 214, 224)
+                    : Color.rgb(42, 52, 64));
+            row.setBackground(bg);
+            row.setAlpha(shown ? 1f : 0.45f);
+            row.setPadding(dp(10), dp(4), dp(10), dp(4));
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
+            rowParams.setMargins(0, dp(3), 0, dp(3));
+            row.setLayoutParams(rowParams);
+            TextView handle = label("\u283f", 20, false);
+            handle.setPadding(dp(4), 0, dp(10), 0);
+            final int fromRow = place;
+            handle.setOnTouchListener(new android.view.View.OnTouchListener() {
+                private float downY;
+                private float[] centres;
+                private float restingAlpha;
+                @Override public boolean onTouch(android.view.View v,
+                        android.view.MotionEvent event) {
+                    switch (event.getAction()) {
+                        case android.view.MotionEvent.ACTION_DOWN:
+                            downY = event.getRawY();
+                            centres = freezeOrbitalCentres(list, order.length);
+                            restingAlpha = row.getAlpha();
+                            row.setAlpha(Math.max(restingAlpha, 0.95f));
+                            setDragLift(row, true);
+                            android.view.ViewParent parent = v.getParent();
+                            while (parent != null) {
+                                parent.requestDisallowInterceptTouchEvent(true);
+                                parent = parent.getParent();
+                            }
+                            return true;
+                        case android.view.MotionEvent.ACTION_MOVE:
+                            row.setTranslationY(event.getRawY() - downY);
+                            return true;
+                        case android.view.MotionEvent.ACTION_UP:
+                        case android.view.MotionEvent.ACTION_CANCEL: {
+                            float dy = event.getRawY() - downY;
+                            float centre = row.getTop()
+                                    + row.getHeight() / 2f
+                                    + row.getTranslationY();
+                            row.setTranslationY(0);
+                            row.setAlpha(restingAlpha);
+                            setDragLift(row, false);
+                            if (event.getAction()
+                                    != android.view.MotionEvent.ACTION_UP
+                                    || Math.abs(dy) < dp(4)) {
+                                return true;
+                            }
+                            int target = fromRow;
+                            float best = Float.MAX_VALUE;
+                            if (centres != null) {
+                                for (int i = 0; i < centres.length; i++) {
+                                    float distance =
+                                            Math.abs(centre - centres[i]);
+                                    if (distance < best) {
+                                        best = distance;
+                                        target = i;
+                                    }
+                                }
+                            }
+                            if (target != fromRow) {
+                                java.util.List<Integer> nextOrder =
+                                        new java.util.ArrayList<>();
+                                java.util.List<Boolean> nextShow =
+                                        new java.util.ArrayList<>();
+                                for (int i = 0; i < order.length; i++) {
+                                    nextOrder.add(order[i]);
+                                    nextShow.add(show[i]);
+                                }
+                                int movedId = nextOrder.remove(fromRow);
+                                boolean movedShow = nextShow.remove(fromRow);
+                                nextOrder.add(target, movedId);
+                                nextShow.add(target, movedShow);
+                                int[] next = new int[order.length];
+                                boolean[] nextS = new boolean[order.length];
+                                for (int i = 0; i < order.length; i++) {
+                                    next[i] = nextOrder.get(i);
+                                    nextS[i] = nextShow.get(i);
+                                }
+                                RingController.saveScrolling(prefs, next, nextS);
+                            }
+                            list.post(() -> { buildMenuList(list);
+                                    updateBriefPlacesCounter(); updatePreview(); });
+                            return true;
+                        }
+                        default:
+                            return false;
+                    }
+                }
+            });
+            row.addView(handle);
+            LinearLayout.LayoutParams iconParams =
+                    new LinearLayout.LayoutParams(dp(28), dp(28));
+            iconParams.setMargins(0, 0, dp(10), 0);
+            row.addView(previewIcon(element, false), iconParams);
+            LinearLayout nameCol = new LinearLayout(this);
+            nameCol.setOrientation(LinearLayout.VERTICAL);
+            nameCol.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            TextView name = label(BoardItems.NAMES[element], 15, true);
+            if (!shown) {
+                name.setTextColor(lightTheme() ? Color.rgb(90, 104, 120)
+                        : Color.rgb(150, 163, 178));
+            }
+            nameCol.addView(name);
+            TextView role = label(shown ? L.t("planète")
+                    : L.t("planète · masquée"), 12, false);
+            role.setTextColor(lightTheme() ? Color.rgb(70, 82, 96)
+                    : Color.rgb(150, 163, 178));
+            nameCol.addView(role);
+            row.addView(nameCol);
+            final int placeF = place;
+            Button eye = smallButton(shown ? "\ud83d\udc41" : "\u2014");
+            eye.setOnClickListener(v -> {
+                if (shown) {
+                    int visible = 0;
+                    for (int i = 0; i < order.length; i++) {
+                        if (order[i] >= 0 && show[i]) visible++;
+                    }
+                    if (visible <= 1) {
+                        Toast.makeText(this,
+                                L.t("Au moins une planète reste visible"),
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                }
+                boolean[] nextShow = show.clone();
+                nextShow[placeF] = !shown;
+                RingController.saveScrolling(prefs, order, nextShow);
+                list.post(() -> { buildMenuList(list);
+                        updateBriefPlacesCounter(); updatePreview(); });
+            });
+            row.addView(eye);
+            list.addView(row);
+        }
+    }
+
     /** Heritage list (1.9.2): three explicit lines, capacities
      *  3-2-5 shown on each separator, then Masqués. Items move
      *  between lines by dragging; a full line refuses cleanly
@@ -3977,6 +4356,7 @@ public class MainActivity extends Activity {
      *  presentation never reshuffles the other. */
     private void buildMenuList(LinearLayout list) {
         if (orbitalStyle()) { buildOrbitalMenuList(list); return; }
+        if (scrollingStyle()) { buildScrollingMenuList(list); return; }
         RingController.ensureHeritageRows(prefs);
         list.setClipChildren(false);
         list.removeAllViews();
@@ -4267,6 +4647,8 @@ public class MainActivity extends Activity {
         preview.waistOn = Prefs.boolValue(prefs, "waistOn", true);
         preview.symmetricMonocle = Prefs.boolValue(prefs, "symmetricMonocle", false);
         preview.showRing = Prefs.boolValue(prefs, "showRing", true);
+        preview.ringDrainDirection = Prefs.intValue(prefs,
+                "ringDrainDirection", 1);
         preview.monocleAnim = Prefs.boolValue(prefs, "monocleAnim", true);
         preview.ringAnim = Prefs.boolValue(prefs, "ringAnim", true);
         preview.monocleAnimMs = Math.round(Prefs.floatValue(prefs, "monocleAnimMs", 1200f));
@@ -4278,7 +4660,9 @@ public class MainActivity extends Activity {
         preview.islandCorner = Prefs.floatValue(prefs, "islandCorner", 76f);
         preview.itemSpacingPct = RingView.itemSpacingPct(prefs);
         preview.edgeMargin = Prefs.floatValue(prefs, "edgeMargin", 8.5f);
-        preview.haloPct = Prefs.floatValue(prefs, "haloPct", 70f);
+        preview.haloPct = 0f;
+        preview.showIsland = Prefs.boolValue(prefs, "showIsland", true);
+        preview.itemOutline = Prefs.boolValue(prefs, "itemOutline", false);
         preview.ringReliefPct = Prefs.floatValue(prefs, "ringReliefPct", 40f);
         preview.radiusDp = 14f + Prefs.floatValue(prefs, "radiusExtra", 2.5f);
         preview.batteryGradient = Prefs.boolValue(prefs, "batteryGradient", true);

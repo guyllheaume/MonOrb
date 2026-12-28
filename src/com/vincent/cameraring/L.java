@@ -113,6 +113,10 @@ final class L {
         MAP.put("Animations du Board", "Board animations");
         MAP.put("Animer l’orbe (points et lévitation)", "Animate the orb (dots and levitation)");
         MAP.put("Anneau et arcs", "Ring and arcs");
+        MAP.put("Sens de vidage de l’anneau", "Ring drain direction");
+        MAP.put("Horaire", "Clockwise");
+        MAP.put("Anti-horaire", "Counter-clockwise");
+        MAP.put("Distribué", "Split both sides");
         MAP.put("Appli au choix", "App of your choice");
         MAP.put("Appli au clic sur l’orbe", "App opened when tapping the orb");
         MAP.put("Appli choisie : ", "Chosen app: ");
@@ -233,6 +237,16 @@ final class L {
         MAP.put("Peu nuageux", "Partly cloudy");
         MAP.put("Position de l’orbe (Heritage)", "Orb position (Heritage)");
         MAP.put("Présentation du Board", "Board presentation");
+        MAP.put("Défilant", "Scrolling");
+        MAP.put(" / 9 planètes · boucle, voisins au choix", " / 9 planets · loop, choose neighbours");
+        MAP.put("Boucle · glisser pour choisir les voisins", "Loop · drag to choose neighbours");
+        MAP.put("planète", "planet");
+        MAP.put("planète · masquée", "planet · hidden");
+        MAP.put("Au moins une planète reste visible", "At least one planet stays visible");
+        MAP.put("Défilant · une planète au premier plan, glisser pour défiler", "Scrolling · one planet in front, swipe to browse");
+        MAP.put("Planète principale", "Main planet");
+        MAP.put("À gauche", "Left");
+        MAP.put("À droite", "Right");
         MAP.put("Prêt. Active MonOrb quand tu veux.", "Ready. Turn MonOrb on whenever you like.");
         MAP.put("Pulsations de l’anneau en charge", "Ring pulses while charging");
         MAP.put("Rafraîchissement : ", "Refresh: ");
