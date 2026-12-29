@@ -90,6 +90,8 @@ final class L {
         MAP.put("Réseau mobile", "Mobile network");
         MAP.put("Gradient désactivé : la couleur High s’applique à tous les niveaux.", "Gradient off: the High colour applies to every level.");
         MAP.put("Gradient", "Gradient");
+        MAP.put("Dégradé : couleur de l’état actuel uniquement", "Gradient: current-state colour only");
+        MAP.put("Décoché : toutes les couleurs du dégradé sont réparties sur l’anneau et les arcs continus. Coché : seule la couleur correspondant au niveau actuel (charge ou réception) s’affiche partout.", "Off: all gradient colours are spread over the ring and continuous arcs. On: only the colour matching the current level (charge or reception) is shown everywhere.");
         MAP.put("Réordonner ", "Reorder ");
         MAP.put("1 · Ce qui s’affiche", "1 · What is shown");
         MAP.put("100 % = près du Monocle, 0 % = en bas de l’écran.", "100% = near the Monocle, 0% = at the bottom of the screen.");
@@ -117,6 +119,9 @@ final class L {
         MAP.put("Horaire", "Clockwise");
         MAP.put("Anti-horaire", "Counter-clockwise");
         MAP.put("Distribué", "Split both sides");
+        MAP.put("Affichage des arcs", "Arc display");
+        MAP.put("Segmenté", "Segmented");
+        MAP.put("Continu", "Continuous");
         MAP.put("Appli au choix", "App of your choice");
         MAP.put("Appli au clic sur l’orbe", "App opened when tapping the orb");
         MAP.put("Appli choisie : ", "Chosen app: ");

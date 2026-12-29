@@ -794,6 +794,11 @@ public class MainActivity extends Activity {
                 "ringDrainDirection", 1,
                 new String[]{L.t("Horaire"), L.t("Anti-horaire"),
                         L.t("Distribué")});
+        // Arcs continus (1.2.13, option A) : défaut segmenté,
+        // aucun changement sans choix de Vincent.
+        addChoiceRow(aspectBloc, L.t("Affichage des arcs"),
+                "arcStyle", 0,
+                new String[]{L.t("Segmenté"), L.t("Continu")});
         // Couleurs du Monocle déplacées dans Apparence (1.9.2) :
         // un seul lieu pour toutes les couleurs.
 
@@ -1631,7 +1636,7 @@ public class MainActivity extends Activity {
             }
             hub.addView(row);
         }
-        TextView versionText = label("1.2.12", 12, false);
+        TextView versionText = label("1.3.5", 12, false);
         versionText.setGravity(android.view.Gravity.CENTER);
         versionText.setTextColor(lightTheme() ? Color.rgb(120, 132, 146)
                 : Color.rgb(120, 130, 140));
@@ -1778,7 +1783,7 @@ public class MainActivity extends Activity {
         stickyStack.removeAllViews();
         for (int i = 0; i < parked.size(); i++) {
             Object[] e = parked.get(i); int top = tops.get(i);
-            TextView chip = label((String) e[1] + "  ›", 13, true);
+            TextView chip = label(L.t((String) e[1]) + "  ›", 13, true);
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(lightTheme() ? Color.WHITE : Color.rgb(19, 25, 33));
             bg.setCornerRadius(dp(11));
@@ -2922,6 +2927,18 @@ public class MainActivity extends Activity {
                 : Color.rgb(150, 160, 170));
         gradientHint.setPadding(0, dp(10), 0, dp(2));
         card.addView(gradientHint);
+        // 1.3.5 (Vincent) : comportement du dégradé, anneau et
+        // arcs continus. Décoché = toutes les couleurs réparties ;
+        // coché = seule la couleur de l'état actuel partout.
+        addSwitch(card, L.t("Dégradé : couleur de l’état actuel uniquement"),
+                "gradientCurrentStateOnly", false);
+        TextView gradientStateHint = label(
+                L.t("Décoché : toutes les couleurs du dégradé sont réparties sur l’anneau et les arcs continus. Coché : seule la couleur correspondant au niveau actuel (charge ou réception) s’affiche partout."),
+                12, false);
+        gradientStateHint.setTextColor(lightTheme()
+                ? Color.rgb(90, 100, 112) : Color.rgb(150, 160, 170));
+        gradientStateHint.setPadding(dp(4), dp(2), dp(4), dp(2));
+        card.addView(gradientStateHint);
 
         LinearLayout colHeader = new LinearLayout(this);
         colHeader.setOrientation(LinearLayout.HORIZONTAL);
@@ -4649,6 +4666,7 @@ public class MainActivity extends Activity {
         preview.showRing = Prefs.boolValue(prefs, "showRing", true);
         preview.ringDrainDirection = Prefs.intValue(prefs,
                 "ringDrainDirection", 1);
+        preview.arcStyle = Prefs.intValue(prefs, "arcStyle", 0);
         preview.monocleAnim = Prefs.boolValue(prefs, "monocleAnim", true);
         preview.ringAnim = Prefs.boolValue(prefs, "ringAnim", true);
         preview.monocleAnimMs = Math.round(Prefs.floatValue(prefs, "monocleAnimMs", 1200f));
@@ -4666,6 +4684,7 @@ public class MainActivity extends Activity {
         preview.ringReliefPct = Prefs.floatValue(prefs, "ringReliefPct", 40f);
         preview.radiusDp = 14f + Prefs.floatValue(prefs, "radiusExtra", 2.5f);
         preview.batteryGradient = Prefs.boolValue(prefs, "batteryGradient", true);
+        preview.gradientCurrentStateOnly = Prefs.boolValue(prefs, "gradientCurrentStateOnly", false);
         preview.wifiGradient = Prefs.boolValue(prefs, "wifiGradient", true);
         preview.cellularGradient = Prefs.boolValue(prefs, "cellularGradient", true);
         preview.batteryLow = Prefs.intValue(prefs, "batteryLow", preview.batteryLow);

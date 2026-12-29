@@ -1349,6 +1349,7 @@ public class RingController {
         ringView.showRing = Prefs.boolValue(prefs, "showRing", true);
         ringView.ringDrainDirection = Prefs.intValue(prefs,
                 "ringDrainDirection", 1);
+        ringView.arcStyle = Prefs.intValue(prefs, "arcStyle", 0);
         ringView.monocleAnim = Prefs.boolValue(prefs, "monocleAnim", true);
         ringView.ringAnim = Prefs.boolValue(prefs, "ringAnim", true);
         ringView.monocleAnimMs = Math.round(Prefs.floatValue(prefs, "monocleAnimMs", 1200f));
@@ -1366,6 +1367,7 @@ public class RingController {
         ringView.haloPct = 0f;
         ringView.ringReliefPct = Prefs.floatValue(prefs, "ringReliefPct", 40f);
         ringView.batteryGradient = Prefs.boolValue(prefs, "batteryGradient", true);
+        ringView.gradientCurrentStateOnly = Prefs.boolValue(prefs, "gradientCurrentStateOnly", false);
         ringView.wifiGradient = Prefs.boolValue(prefs, "wifiGradient", true);
         ringView.cellularGradient = Prefs.boolValue(prefs, "cellularGradient", true);
         ringView.batteryLow = Prefs.intValue(prefs, "batteryLow", ringView.batteryLow);
@@ -1763,7 +1765,10 @@ public class RingController {
                 float before = cursor;
                 if (id < 2) {
                     boolean concentric = i == 0 || arcsOnSide == 2;
-                    float arcOuterDp = rDp + ringView.thicknessDp / 2f
+                    // Boîte réservée fixe (1.3.0) : indépendante
+                    // du curseur d'épaisseur, comme RingView.
+                    float arcOuterDp = rDp
+                            + RingView.ARC_REF_THICKNESS_DP / 2f
                             + arcGap + 1.4f + 3.4f;
                     if (i == 0 && arcsOnSide == 1) cursor = arcOuterDp;
                     else if (i < 2 && arcsOnSide == 2 && arcIndex < 2 && (i == 0 || ids.get(0) < 2))

@@ -86,6 +86,7 @@ final class Prefs {
         switch (key) {
             case "briefStyle": min = 0; max = 2; break;
             case "ringDrainDirection": min = 0; max = 2; break;
+            case "arcStyle": min = 0; max = 1; break;
             case "animFps": min = 0; max = 2; break;
             case "appTheme": min = 0; max = 2; break;
             case "avatarClick": min = 0; max = 3; break;
@@ -236,6 +237,7 @@ final class Prefs {
         switch (key) {
             case "briefStyle": min = 0; max = 2; break;
             case "ringDrainDirection": min = 0; max = 2; break;
+            case "arcStyle": min = 0; max = 1; break;
             case "animFps": min = 0; max = 2; break;
             case "appTheme": min = 0; max = 2; break;
             case "avatarClick": min = 0; max = 3; break;

@@ -81,6 +81,12 @@ public class RingView extends View {
     // rempli dans le sens horaire depuis le sommet),
     // 2 = distribué des deux côtés (moitié de chaque côté).
     public int ringDrainDirection = 1;
+    // Affichage des arcs (1.2.13, option A validée) : 0 = segmenté
+    // (historique, défaut), 1 = continu, un arc par signal,
+    // longueur remplie selon la réception + dégradé progressif.
+    // Option B (dégradé seul, arc toujours plein) gardée en tête,
+    // non implémentée.
+    public int arcStyle = 0;
     public boolean monocleAnim = true; // onde de propagation (1.7.19)
     public boolean ringAnim = true; // animations anneau batterie (1.7.20)
     public int animFps = 60; // fluidité 30/45/60 fps (1.9.6)
@@ -117,6 +123,10 @@ public class RingView extends View {
     public float haloPct = 70f; // max halo strength, 0-100 %
     public float ringReliefPct = 40f; // ring/arc relief (1.6.6), 0-100 %
     public boolean batteryGradient = true;
+    // 1.3.5 (Vincent) : false = toutes les couleurs du dégradé
+    // réparties sur l'anneau/arc continu ; true = seule la
+    // couleur interpolée de l'état actuel, sur tout l'anneau/arc.
+    public boolean gradientCurrentStateOnly = false;
     public boolean wifiGradient = true;
     public boolean cellularGradient = true;
     public int batteryLow = Color.rgb(248,113,113), batteryMid = Color.rgb(251,191,36), batteryHigh = Color.rgb(74,222,128);
@@ -197,6 +207,33 @@ public class RingView extends View {
         applyBatteryRelief(p);
     }
 
+    // 1.3.3 : paramètres d'ombre du relief partagés anneau/arcs,
+    // pour la silhouette décalée des arcs.
+    private int reliefShadowAlpha(float relief) {
+        return Math.round(255f
+                * (float) Math.pow(Math.min(1f, relief), 0.8));
+    }
+
+    private float reliefShadowOffsetDp(float relief) {
+        float beyond = Math.max(0f, relief - 1f);
+        return 0.9f * (1f + 0.5f * beyond);
+    }
+
+    // 1.3.4 (Vincent) : le liseré blanc épais recouvrait l'arc
+    // et délavai\u0300t la couleur (bleu vif quasi blanc à 100 %).
+    // Liseré fin, hors de l'arc comme celui de l'anneau, alpha
+    // plafonné bas et teinté dans la couleur de l'arc/anneau
+    // éclaircie, jamais blanc pur : la saturation survit, le
+    // relief se lit à l'ombre + ce filet teinté.
+    private int reliefHighlightColor(int base, float relief,
+            float alphaPerRelief, int alphaCap) {
+        int tinted = blend(luminous(base), Color.WHITE, 0.45f);
+        int alpha = Math.min(alphaCap,
+                Math.round(alphaPerRelief * relief));
+        return Color.argb(alpha, Color.red(tinted),
+                Color.green(tinted), Color.blue(tinted));
+    }
+
     // Render-time vividness for ring/arc colours: saturation up, value
     // pulled into a vivid band. Stored user colours are untouched; the
     // gradient just reads deeper on white without going neon on black
@@ -224,6 +261,49 @@ public class RingView extends View {
         hsv[1] = Math.min(1f, hsv[1] * 1.35f + 0.06f);
         hsv[2] = Math.max(0.72f, Math.min(0.94f, hsv[2] * 1.04f));
         return Color.HSVToColor(Color.alpha(color), hsv);
+    }
+
+    // Luminance anneau/arcs (1.3.0, Vincent) : le dégradé se
+    // voyait mal, couleurs trop atténuées. Rendu plus lumineux
+    // que vivid() (qui reste pour la date) : saturation et
+    // valeur relevées, plancher haut. Couleurs stockées intactes.
+    private static final java.util.Map<Integer, Integer> LUMINOUS_CACHE =
+            new java.util.HashMap<>();
+    static int luminous(int color) {
+        Integer cached = LUMINOUS_CACHE.get(color);
+        if (cached != null) return cached;
+        float[] hsv = HSV_TMP;
+        Color.colorToHSV(color, hsv);
+        if (hsv[1] < 0.08f) {
+            hsv[2] = Math.max(0.78f, Math.min(1f, hsv[2] * 1.18f));
+        } else {
+            hsv[1] = Math.min(1f, hsv[1] * 1.5f + 0.10f);
+            hsv[2] = Math.max(0.88f, Math.min(1f, hsv[2] * 1.12f));
+        }
+        int result = Color.HSVToColor(Color.alpha(color), hsv);
+        if (LUMINOUS_CACHE.size() > 64) LUMINOUS_CACHE.clear();
+        LUMINOUS_CACHE.put(color, result);
+        return result;
+    }
+
+    // Épaisseurs d'arcs (1.3.0, Vincent) : l'arc continu suit
+    // l'épaisseur de l'anneau (plafond pour ne pas écraser
+    // l'espace vital au curseur max), le segmenté réagit plus
+    // qu'avant (0,60x au lieu de 0,45x). La géométrie réservée
+    // (rayon, boîte, courbure) est calculée à l'épaisseur de
+    // référence et ne bouge pas avec le curseur : le trait
+    // grandit symétriquement autour du rayon fixe, dans
+    // l'espace vital réservé, où que soit l'arc sur le Monocle.
+    static final float ARC_REF_THICKNESS_DP = 3.2f;
+    float segmentedStrokeDp() {
+        return Math.max(1.4f, Math.min(3.2f, thicknessDp * 0.60f));
+    }
+    float continuousStrokeDp() {
+        return Math.max(1.8f, Math.min(4.6f, thicknessDp));
+    }
+    float reservedArcStrokeDp() {
+        return arcStyle == 1 ? ARC_REF_THICKNESS_DP
+                : Math.max(1.4f, ARC_REF_THICKNESS_DP * 0.60f);
     }
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -291,24 +371,24 @@ public class RingView extends View {
         if (sweep <= 0) return;
         int mode = Math.max(0, Math.min(2, ringDrainDirection));
         if (mode == 1) {
-            if (useGradient && batteryGradient) {
+            if (useGradient && batteryGradient && !gradientCurrentStateOnly) {
                 paint.setShader(batteryGradientShader);
             }
             canvas.drawArc(oval, -90, sweep, false, paint);
         } else if (mode == 0) {
-            if (useGradient && batteryGradient) {
+            if (useGradient && batteryGradient && !gradientCurrentStateOnly) {
                 paint.setShader(batteryGradientShader);
             }
             canvas.drawArc(oval, -90, -sweep, false, paint);
         } else {
-            if (useGradient && batteryGradient) {
+            if (useGradient && batteryGradient && !gradientCurrentStateOnly) {
                 paint.setShader(batteryGradientShader);
             }
             // 1.2.11 (Vincent) : l'anneau se vide par le HAUT.
             // Distribué ancré en bas : trou symétrique au sommet,
             // extrémités descendant des deux côtés quand ça baisse.
             canvas.drawArc(oval, 90f - sweep / 2f, sweep / 2f, false, paint);
-            if (useGradient && batteryGradient) {
+            if (useGradient && batteryGradient && !gradientCurrentStateOnly) {
                 paint.setShader(batteryGradientShader);
             }
             canvas.drawArc(oval, 90f, sweep / 2f, false, paint);
@@ -576,10 +656,16 @@ public class RingView extends View {
         // textuels/icônes et la largeur du halo. drawSegments
         // scales radii by 0.92 and puts the inner orbit 3.4dp
         // inside the outer one.
-        float arcStroke = dp(Math.max(1.4f, thicknessDp * 0.45f));
+        // Géométrie réservée fixe (1.3.0) : rayon/courbure/boîte
+        // calculés à l'épaisseur de référence, jamais fonction
+        // du curseur d'épaisseur. Épaissir ne grandit plus les
+        // arcs ni ne déplace les voisins ; le trait grandit
+        // symétriquement autour du rayon fixe.
+        float arcStroke = dp(reservedArcStrokeDp());
         float arcGap = dp(MIN_ARC_GAP_DP);
-        float arcBaseR = (r + dp(thicknessDp) / 2f + arcGap
-                + arcStroke / 2f + dp(3.4f)) / 0.92f;
+        float arcBaseR = (r + dp(ARC_REF_THICKNESS_DP) / 2f + arcGap
+                + dp(Math.max(1.4f, ARC_REF_THICKNESS_DP * 0.60f)) / 2f
+                + dp(3.4f)) / 0.92f;
         float wifiArcR = arcBaseR, cellularArcR = arcBaseR;
         float wifiArcShift = 0, cellularArcShift = 0;
         float[] cursor = cursorArr;
@@ -632,7 +718,7 @@ public class RingView extends View {
                     // gap to neighbours is measured from that rectangle, the
                     // same textGap as between any two items — the roundness
                     // never eats into the spacing.
-                    float halfStroke = dp(thicknessDp) / 2f;
+                    float halfStroke = arcStroke / 2f; // réservé, fixe
                     float shift = concentric ? 0
                             : Math.max(0, cursor[side] + textGap + halfStroke
                                     - radius * cosTip);
@@ -851,7 +937,7 @@ public class RingView extends View {
                     * (1f + 0.25f * Math.max(0f, relief - 1f))));
             paint.setShader(null);
             paint.clearShadowLayer();
-            paint.setColor(Color.argb(Math.round(70 * relief), 255, 255, 255));
+            paint.setColor(reliefHighlightColor(batteryHigh, relief, 45f, 70));
             canvas.drawCircle(cx, cy, r + stroke / 2f + dp(0.55f), paint);
         }
         paint.setStyle(Paint.Style.STROKE);
@@ -861,7 +947,12 @@ public class RingView extends View {
         applyBatteryRelief(paint);
         canvas.drawCircle(cx, cy, r, paint);
 
-        if (batteryGradient) {
+        if (batteryGradient && gradientCurrentStateOnly) {
+            paint.setShader(null);
+            paint.setColor(luminous(blend3(batteryLow, batteryMid,
+                    batteryHigh,
+                    Math.max(0, Math.min(100, battery)) / 100f)));
+        } else if (batteryGradient) {
             String gradSig = cx + "|" + cy + "|" + batteryLow + "|"
                     + batteryMid + "|" + batteryHigh;
             if (!gradSig.equals(gradientSignature)
@@ -874,9 +965,9 @@ public class RingView extends View {
                 // ramp top -> bottom -> top, same in every drain
                 // mode (Horaire / Anti-horaire / Distribué).
                 batteryGradientShader = new SweepGradient(cx, cy,
-                        new int[]{vivid(batteryHigh), vivid(batteryMid),
-                                vivid(batteryLow), vivid(batteryMid),
-                                vivid(batteryHigh)},
+                        new int[]{luminous(batteryHigh), luminous(batteryMid),
+                                luminous(batteryLow), luminous(batteryMid),
+                                luminous(batteryHigh)},
                         new float[]{0f, 0.3f, 0.5f, 0.7f, 1f});
                 gradientMatrix.reset();
                 gradientMatrix.postRotate(-90, cx, cy);
@@ -885,7 +976,7 @@ public class RingView extends View {
             }
         } else {
             paint.setShader(null);
-            paint.setColor(vivid(batteryHigh));
+            paint.setColor(luminous(batteryHigh));
         }
         applyBatteryRelief(paint);
         ringOval.set(cx - r, cy - r, cx + r, cy + r);
@@ -1285,16 +1376,18 @@ public class RingView extends View {
      *  orbit threads, near-touching. Fill order: inner bottom, inner
      *  top, then outer bottom -> middle -> top. Android level 0..4 is
      *  mapped onto the 5 segments proportionally. */
+    // Longueur réduite un peu en haut/bas (1.3.0, Vincent) :
+    // demi-balayages resserrés, pointes rentrées.
     private static final float[][] SEGS_SINGLE = {
-            {1, 150, 30, 10.5f},
-            {1, 180, 0, 10.5f},
-            {1, 210, 330, 10.5f}};
+            {1, 150, 30, 9.5f},
+            {1, 180, 0, 9.5f},
+            {1, 210, 330, 9.5f}};
     private static final float[][] SEGS_DOUBLE = {
-            {0, 152, 28, 17},   // inner bottom
-            {0, 208, 332, 17},  // inner top
-            {1, 150, 30, 10.5f},// outer bottom
-            {1, 180, 0, 10.5f}, // outer middle
-            {1, 210, 330, 10.5f}}; // outer top
+            {0, 152, 28, 15.5f},   // inner bottom
+            {0, 208, 332, 15.5f},  // inner top
+            {1, 150, 30, 9.5f},// outer bottom
+            {1, 180, 0, 9.5f}, // outer middle
+            {1, 210, 330, 9.5f}}; // outer top
 
     private void drawSegments(Canvas canvas, float cx, float cy, float r, boolean left, int level, int low, int mid, int high, boolean gradient, boolean single) {
         paint.setStyle(Paint.Style.STROKE);
@@ -1305,61 +1398,165 @@ public class RingView extends View {
         // offset by thickness/2 in the layout.
         float innerR = Math.max(dp(8f), outerR - dp(4.1f)); // +0.4dp écart (1.1.6)
         int lit = Math.round(Math.max(0, Math.min(4, level)) * (single ? 3f : 5f) / 4f);
+        if (arcStyle == 1) {
+            drawContinuousArc(canvas, cx, cy, outerR, innerR, left,
+                    level, low, mid, high, gradient, single);
+            return;
+        }
         // Orbit threads.
         paint.setStrokeWidth(dp(0.6f));
         paint.setColor(Color.argb(Math.max(70, inactiveAlpha - 10), 255, 255, 255)); // fil d'orbite
         innerOval.set(cx - innerR, cy - innerR, cx + innerR, cy + innerR);
         outerOval.set(cx - outerR, cy - outerR, cx + outerR, cy + outerR);
         if (left) {
-            if (!single) drawItemArc(canvas, innerOval, 124, 112, false, paint);
-            drawItemArc(canvas, outerOval, 132, 96, false, paint);
+            if (!single) drawItemArc(canvas, innerOval, 128, 104, false, paint);
+            drawItemArc(canvas, outerOval, 136, 88, false, paint);
         } else {
-            if (!single) drawItemArc(canvas, innerOval, -56, 112, false, paint);
-            drawItemArc(canvas, outerOval, -48, 96, false, paint);
+            if (!single) drawItemArc(canvas, innerOval, -52, 104, false, paint);
+            drawItemArc(canvas, outerOval, -44, 88, false, paint);
         }
         // Segments in fill order: {radius is outer?, centre angle left, centre angle right, half-sweep}
         // Nested same-side (1.7.15): single orbit, 3 segments each,
         // Wi-Fi inside, cellular outside, fill bottom -> top.
         float[][] segs = single ? SEGS_SINGLE : SEGS_DOUBLE;
-        paint.setStrokeWidth(dp(Math.max(1.4f, thicknessDp * 0.45f)) + dp(0.3f));
-        // Liseré clair du relief, variante B : même géométrie
-        // décalée vers l'extérieur, dessiné avant les segments pour
-        // qu'ils le recouvrent en partie. Échelle 1.9.1 : alpha
-        // ~99 au réglage habituel de 40 %, 248 à 100 % (ancien
-        // 150 % hypothétique), trait un peu plus large au-delà de
-        // l'ancien maximum. C'est lui qui fait ressortir un arc
-        // sombre ; à relief 0, aucun liseré.
+        // 1.3.3 (Vincent) : les arcs ne réagissaient plus au
+        // relief. La repasse couleur de la 1.3.2 recouvrait
+        // l'ombre et le liseré dessinés avant elle. Ordre
+        // correct, comme l'anneau en un seul trait :
+        // 1) silhouette d'ombre décalée vers le bas, en un
+        //    seul chemin (aucune accumulation entre segments),
+        // 2) couleur sans ombre (recouvre la silhouette, le
+        //    croissant d'ombre en dessous subsiste),
+        // 3) liseré clair APRÈS la couleur, décalé vers
+        //    l'extérieur, donc jamais recouvert.
         float arcRelief = (!showIsland || islandAlpha == 0) ? 0f : reliefScale();
+        paint.setStrokeWidth(dp(segmentedStrokeDp()));
         if (arcRelief > 0) {
+            float off = reliefShadowOffsetDp(arcRelief);
+            android.graphics.Path shadow = new android.graphics.Path();
+            for (int i = 0; i < segs.length; i++) {
+                boolean outer = segs[i][0] > 0.5f;
+                float center = left ? segs[i][1] : segs[i][2];
+                float halfSweep = segs[i][3] - 0.4f;
+                float rr = outer ? outerR : innerR;
+                shadow.addArc(new android.graphics.RectF(
+                        cx - rr, cy + dp(off) - rr,
+                        cx + rr, cy + dp(off) + rr),
+                        center - halfSweep, halfSweep * 2f);
+            }
+            paint.setColor(Color.argb(reliefShadowAlpha(arcRelief), 0, 0, 0));
+            applyArcRelief(paint);
+            canvas.drawPath(shadow, paint);
             paint.clearShadowLayer();
-            paint.setColor(Color.argb(Math.min(255,
-                    Math.round(165 * arcRelief)), 255, 255, 255));
-            float rim = dp(0.65f);
+        }
+        for (int i = 0; i < segs.length; i++) {
+            boolean outer = segs[i][0] > 0.5f;
+            float center = left ? segs[i][1] : segs[i][2];
+            float halfSweep = segs[i][3] - 0.4f;
+            paint.setColor(i < lit
+                    ? luminous(gradient ? blend3(low, mid, high, (i + 1) / (float) segs.length) : high)
+                    : Color.argb(inactiveAlpha, 255, 255, 255));
+            drawItemArc(canvas, outer ? outerOval : innerOval,
+                    center - halfSweep, halfSweep * 2f, false, paint);
+        }
+        if (arcRelief > 0) {
+            // Filet fin juste hors de l'arc, teinté, alpha bas.
+            paint.setColor(reliefHighlightColor(high, arcRelief,
+                    52f, 80));
+            float rim = dp(segmentedStrokeDp()) / 2f + dp(0.55f);
             rimInner.set(cx - innerR - rim, cy - innerR - rim,
                     cx + innerR + rim, cy + innerR + rim);
             rimOuter.set(cx - outerR - rim, cy - outerR - rim,
                     cx + outerR + rim, cy + outerR + rim);
+            paint.setStrokeWidth(dp(0.8f
+                    * (1f + 0.25f * Math.max(0f, arcRelief - 1f))));
             for (int i = 0; i < segs.length; i++) {
+                if (i >= lit) continue;
                 boolean outer = segs[i][0] > 0.5f;
                 float center = left ? segs[i][1] : segs[i][2];
-                paint.setStrokeWidth(dp(Math.max(1.4f, thicknessDp * 0.45f))
-                        + dp(0.6f * (1f + 0.25f
-                                * Math.max(0f, arcRelief - 1f))));
                 drawItemArc(canvas, outer ? rimOuter : rimInner,
                         center - segs[i][3], segs[i][3] * 2f, false, paint);
             }
-            paint.setStrokeWidth(dp(Math.max(1.4f, thicknessDp * 0.45f)));
+            paint.setStrokeWidth(dp(segmentedStrokeDp()));
         }
-        applyArcRelief(paint);
-        for (int i = 0; i < segs.length; i++) {
-            boolean outer = segs[i][0] > 0.5f;
-            float center = left ? segs[i][1] : segs[i][2];
-            float halfSweep = segs[i][3] - 0.4f; // segment gap +~1px (1.1.6)
-            paint.setColor(i < lit
-                    ? vivid(gradient ? blend3(low, mid, high, (i + 1) / (float) segs.length) : high)
-                    : Color.argb(inactiveAlpha, 255, 255, 255));
-            drawItemArc(canvas, outer ? outerOval : innerOval,
-                    center - halfSweep, halfSweep * 2f, false, paint);
+        paint.clearShadowLayer();
+    }
+
+    /** Continuous arc (1.2.13, option A): one arc per signal,
+     *  filled length = reception level / 4, progressive gradient
+     *  low (bottom) -> mid -> high (top) fixed over the full span,
+     *  like the battery ring. Track faint over the full span.
+     *  Nested same-side keeps each signal on its own orbit radius
+     *  (single=true); otherwise the arc sits midway between the
+     *  former inner and outer orbits, same footprint. Outline
+     *  mode goes through drawItemArc like the segments. */
+    private void drawContinuousArc(Canvas canvas, float cx, float cy,
+            float outerR, float innerR, boolean left, int level,
+            int low, int mid, int high, boolean gradient,
+            boolean single) {
+        float radius = single ? outerR : (outerR + innerR) / 2f;
+        // Span raccourci un peu en haut/bas (1.3.0) : 88 deg
+        // au lieu de 96, pointes rentrées de 4 deg par bout.
+        float start = left ? 136f : -44f;
+        float span = 88f;
+        // Fill bottom -> top: left angles grow 132 -> 228,
+        // right angles shrink 48 -> -48.
+        float bottom = left ? start : start + span;
+        float dir = left ? 1f : -1f;
+        outerOval.set(cx - radius, cy - radius, cx + radius, cy + radius);
+        float strokeW = dp(continuousStrokeDp()); // = anneau
+        // Faint track over the full span.
+        paint.setStrokeWidth(strokeW);
+        paint.clearShadowLayer();
+        paint.setColor(Color.argb(Math.min(155, inactiveAlpha + 35),
+                255, 255, 255));
+        drawItemArc(canvas, outerOval, start, span, false, paint);
+        float fraction = Math.max(0, Math.min(4, level)) / 4f;
+        if (fraction <= 0f) { paint.clearShadowLayer(); return; }
+        // 1.3.3 (Vincent) : même ordre que les segments et
+        // l'anneau : silhouette d'ombre en un seul arc décalé,
+        // couleur en pas sans ombre, liseré après la couleur.
+        float arcRelief = (!showIsland || islandAlpha == 0)
+                ? 0f : reliefScale();
+        if (arcRelief > 0) {
+            float off = dp(reliefShadowOffsetDp(arcRelief));
+            paint.setStrokeWidth(strokeW);
+            paint.setColor(Color.argb(reliefShadowAlpha(arcRelief), 0, 0, 0));
+            applyArcRelief(paint);
+            drawItemArc(canvas, new android.graphics.RectF(
+                    cx - radius, cy + off - radius,
+                    cx + radius, cy + off + radius),
+                    bottom, dir * span * fraction, false, paint);
+            paint.clearShadowLayer();
+        }
+        int steps = 40;
+        float stepSpan = span / steps;
+        paint.setStrokeWidth(strokeW);
+        for (int i = 0; i < steps; i++) {
+            float t0 = i / (float) steps;
+            if (t0 >= fraction) break;
+            float t1 = Math.min(fraction, (i + 1) / (float) steps);
+            float midT = (t0 + t1) / 2f;
+            paint.setColor(luminous(gradient
+                    ? blend3(low, mid, high,
+                            gradientCurrentStateOnly ? fraction : midT)
+                    : high));
+            drawItemArc(canvas, outerOval,
+                    bottom + dir * span * t0,
+                    dir * (span * (t1 - t0) + stepSpan * 0.35f),
+                    false, paint);
+        }
+        if (arcRelief > 0) {
+            paint.setColor(reliefHighlightColor(high, arcRelief,
+                    52f, 80));
+            float rim = strokeW / 2f + dp(0.55f);
+            rimOuter.set(cx - radius - rim, cy - radius - rim,
+                    cx + radius + rim, cy + radius + rim);
+            paint.setStrokeWidth(dp(0.8f
+                    * (1f + 0.25f * Math.max(0f, arcRelief - 1f))));
+            drawItemArc(canvas, rimOuter, bottom,
+                    dir * span * fraction, false, paint);
+            paint.setStrokeWidth(strokeW);
         }
         paint.clearShadowLayer();
     }

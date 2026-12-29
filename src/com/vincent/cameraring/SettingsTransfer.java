@@ -40,7 +40,7 @@ final class SettingsTransfer {
             "weatherRight", "dateFrame", "accentDate", "showIsland",
             "waistOn", "symmetricMonocle", "showRing", "monocleAnim",
             "ringAnim", "batteryGradient", "wifiGradient",
-            "cellularGradient", "keepFullscreen", "brightnessSlider",
+            "cellularGradient", "gradientCurrentStateOnly", "keepFullscreen", "brightnessSlider",
             "briefBrightnessSlider", "closeOutside", "avatarShow",
             "avatarAnim", "qsTileEnabled", "briefRowsV2",
             "avatarClickV16", "animFpsV2", "scrollingMirror");
@@ -62,7 +62,7 @@ final class SettingsTransfer {
             "batteryHigh", "wifiLow", "wifiMid", "wifiHigh",
             "cellularLow", "cellularMid", "cellularHigh", "appTheme",
             "animFps", "avatarClick", "avatarPos", "briefStyle", "qsTileAction",
-            "ringDrainDirection",
+            "ringDrainDirection", "arcStyle",
             "weatherIntervalMin", "language", "weatherClickAction",
             "weatherCityActive");
     private static final Set<String> STRING_KEYS = set(
