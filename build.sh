@@ -14,7 +14,7 @@ mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$ANDROID_JAR" \
   --manifest AndroidManifest.xml --java "$OUT/gen" \
-  --min-sdk-version 26 --target-sdk-version 35 --version-code 177 --version-name 1.2.12 \
+  --min-sdk-version 26 --target-sdk-version 35 --version-code 184 --version-name 1.3.5 \
   "$OUT/res.zip"
 
 # Java sources
